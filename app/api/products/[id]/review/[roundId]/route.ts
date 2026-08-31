@@ -19,6 +19,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const latest = existing.reviews[0];
     if (!latest || latest.id !== roundId) throw new ApiError(409, "只能修改最新一轮审核结果");
     if (reviewer.role === "operator" && latest.reviewerId !== reviewer.id) throw new ApiError(403, "只能修改自己提交的审核结果");
+    if (existing.status === "pending_review" && existing.reviewerId !== latest.reviewerId) throw new ApiError(409, "该轮不通过结果已触发自动转交，不能再修改");
     if (existing.status === "draft" || existing.status === "pending_assign") throw new ApiError(409, "选品已被开发人员撤回，不能修改审核结果");
     if (latest.objections.length) throw new ApiError(409, "开发人员已针对本轮提交异议，不能再修改该轮结果");
     if (input.decision === "redevelop" && latest.roundNumber >= 3) throw new ApiError(409, "第 3 轮必须做出通过或不通过的最终决定");

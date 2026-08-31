@@ -75,6 +75,7 @@ import zhCN from "antd/locale/zh_CN";
 import { formatChinaDate, formatChinaLongDate } from "@/lib/time";
 import type { AppState, Decision, NoticeLog, NoticeStatus, Product, ProductStatus, Role, User } from "@/types";
 import { calculateProductEconomics } from "@/lib/product-calculations";
+import { SEASONALITY_OPTIONS } from "@/lib/product-options";
 
 const { Header, Sider, Content } = Layout;
 const { Title, Text, Paragraph } = Typography;
@@ -123,6 +124,7 @@ const notificationEventMeta: Record<string, { label: string; color: string }> = 
   assign: { label: "选品分配", color: "blue" },
   review: { label: "审核结果", color: "green" },
   objection: { label: "异议复审", color: "orange" },
+  auto_reassign: { label: "自动转交", color: "orange" },
   production_test: { label: "系统测试", color: "purple" },
 };
 
@@ -195,7 +197,7 @@ function ProductWizardFields({ step, economics, values }: { step: number; econom
       <Row gutter={16}><Col span={10}><Form.Item label="市场价格区间" name="priceRange" rules={[requiredRule]}><Input placeholder="如 3.29-13.99" /></Form.Item></Col><Col span={14}><Form.Item label="市场最高价链接" name="topCompetitorLink" rules={[{ type: "url", warningOnly: true }]}><Input /></Form.Item></Col></Row>
     </div>
     <div style={{ display: step === 1 ? "block" : "none" }} className="analysis-grid">
-      <Form.Item label="季节性产品判断" name="seasonality" rules={[requiredRule]}>{textArea("结合 Keepa 全年 BSR 走势判断旺淡季")}</Form.Item>
+      <Form.Item label="季节性产品判断" name="seasonality" rules={[requiredRule]}><Select size="large" placeholder="请选择" options={SEASONALITY_OPTIONS.map((value) => ({ value, label: value }))} /></Form.Item>
       <Form.Item label="产品主要使用场景" name="usageScenario" rules={[requiredRule]}>{textArea("谁在什么场景下使用")}</Form.Item>
       <Form.Item label="迭代方案及卖点分析" name="iterationPlan" rules={[requiredRule]}>{textArea("改了什么配置、补了什么短板、卖多少钱以及抢单依据", 5)}</Form.Item>
       <Form.Item label="目标人群（选填）" name="targetAudience">{textArea("如有明确受众请填写")}</Form.Item>
@@ -305,7 +307,7 @@ function ReviewSystemInner() {
   const menus = useMemo(() => {
     const common = [{ key: "/dashboard", icon: <AppstoreOutlined />, label: "工作台" }];
     if (currentUser.role === "developer") {
-      return [...common, { key: "/products", icon: <ProductOutlined />, label: "我的选品" }, { key: "/notifications", icon: <BellOutlined />, label: "通知日志" }];
+      return [...common, { key: "/products", icon: <ProductOutlined />, label: "团队选品" }, { key: "/notifications", icon: <BellOutlined />, label: "通知日志" }];
     }
     if (currentUser.role === "operator") {
       return [...common, { key: "/review", icon: <SafetyCertificateOutlined />, label: "审核中心" }, { key: "/products", icon: <ProductOutlined />, label: "全部选品" }, { key: "/stats", icon: <BarChartOutlined />, label: "数据统计" }, { key: "/notifications", icon: <BellOutlined />, label: "通知日志" }];
@@ -435,7 +437,8 @@ function ReviewSystemInner() {
       const product = await apiRequest<Product>(url, { method: editingReviewRoundId ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values) });
       setState((old) => ({ ...old, products: old.products.map((item) => item.id === product.id ? product : item) }));
       const wasEditing = Boolean(editingReviewRoundId);
-      setReviewProduct(null); setEditingReviewRoundId(null); reviewForm.resetFields(); appMessage.success(wasEditing ? "历史审核结果已修改并留痕" : "审核结果已提交");
+      setReviewProduct(null); setEditingReviewRoundId(null); reviewForm.resetFields();
+      appMessage.success(wasEditing ? "历史审核结果已修改并留痕" : values.decision === "rejected" && product.status === "pending_review" ? "审核已提交，系统已自动转交其他运营复核" : "审核结果已提交");
     } catch (error) { if (error instanceof Error) appMessage.error(error.message); }
   };
 
@@ -626,18 +629,18 @@ type PageContext = {
 
 function DashboardPage(ctx: PageContext) {
   const { state, currentUser, setSelectedProduct, openProductEditor, setReviewProduct, setAssignProduct } = ctx;
-  const visible = currentUser.role === "developer" ? state.products.filter((p) => p.submitterId === currentUser.id) : currentUser.role === "operator" ? state.products.filter((p) => p.reviewerId === currentUser.id) : state.products;
+  const visible = currentUser.role === "operator" ? state.products.filter((p) => p.reviewerId === currentUser.id) : state.products;
   const pending = visible.filter((p) => p.status === "pending_review").length;
   const approved = visible.filter((p) => p.status === "approved").length;
   const pendingAssign = state.products.filter((p) => p.status === "pending_assign").length;
   const finished = visible.filter((p) => ["approved", "rejected"].includes(p.status));
   const passRate = finished.length ? Math.round(finished.filter((p) => p.status === "approved").length / finished.length * 100) : 0;
-  const actionable = currentUser.role === "admin" ? state.products.filter((p) => p.status === "pending_assign") : currentUser.role === "operator" ? visible.filter((p) => p.status === "pending_review") : visible.filter((p) => p.status === "objection_pending");
+  const actionable = currentUser.role === "admin" ? state.products.filter((p) => p.status === "pending_assign") : currentUser.role === "operator" ? visible.filter((p) => p.status === "pending_review") : visible.filter((p) => p.submitterId === currentUser.id && p.status === "objection_pending");
 
   return (
     <>
       <div className="welcome-banner">
-        <div><Text className="eyebrow">{formatChinaLongDate()}</Text><Title level={2}>{currentUser.name}，欢迎回来</Title><Paragraph>{currentUser.role === "admin" ? "今日有新的选品等待分配，团队审核进度尽在掌握。" : currentUser.role === "operator" ? `你有 ${pending} 项选品需要处理，优先关注异议复审。` : "跟踪你的选品进度，及时补充异议与开发数据。"}</Paragraph></div>
+        <div><Text className="eyebrow">{formatChinaLongDate()}</Text><Title level={2}>{currentUser.name}，欢迎回来</Title><Paragraph>{currentUser.role === "admin" ? "今日有新的选品等待分配，团队审核进度尽在掌握。" : currentUser.role === "operator" ? `你有 ${pending} 项选品需要处理，优先关注异议复审。` : "查看团队全部选品进度，并跟进自己提交的异议与开发数据。"}</Paragraph></div>
         {currentUser.role !== "operator" && <Button type="primary" size="large" icon={<PlusOutlined />} onClick={() => openProductEditor()}>提交新选品</Button>}
       </div>
       <Row gutter={[16, 16]} className="metric-row">
@@ -715,11 +718,16 @@ function productColumns(users: User[], open: (p: Product) => void, action?: (p: 
 function ProductsPage(ctx: PageContext) {
   const { state, currentUser, setSelectedProduct, openProductEditor, reopenProductForEdit, setObjectionProduct, setState, appMessage, draftSavedVersion } = ctx;
   const [query, setQuery] = useState("");
+  const [scope, setScope] = useState<"team" | "mine">("team");
   const [status, setStatus] = useState<string>(currentUser.role === "developer" ? "submitted" : "all");
   useEffect(() => {
-    if (draftSavedVersion > 0) setStatus("draft");
+    if (draftSavedVersion > 0) {
+      setScope("mine");
+      setStatus("draft");
+    }
   }, [draftSavedVersion]);
-  const base = currentUser.role === "developer" ? state.products.filter((p) => p.submitterId === currentUser.id) : currentUser.role === "operator" ? state.products.filter((p) => p.reviewerId === currentUser.id) : state.products;
+  const roleVisibleProducts = currentUser.role === "operator" ? state.products.filter((p) => p.reviewerId === currentUser.id) : state.products;
+  const base = currentUser.role === "developer" && scope === "mine" ? roleVisibleProducts.filter((p) => p.submitterId === currentUser.id) : roleVisibleProducts;
   const statusMatch = (product: Product) => status === "all" || (status === "draft" ? product.status === "draft" : status === "approved_tab" ? product.status === "approved" : status === "submitted" ? product.status !== "draft" : product.status === status);
   const normalizedQuery = query.trim().toLowerCase();
   const data = base.filter((p) => statusMatch(p) && (!normalizedQuery || p.name.toLowerCase().includes(normalizedQuery) || p.code.toLowerCase().includes(normalizedQuery) || p.coreKeyword?.toLowerCase().includes(normalizedQuery) || p.competitorLink?.toLowerCase().includes(normalizedQuery)));
@@ -743,14 +751,14 @@ function ProductsPage(ctx: PageContext) {
     ] : []),
     { title: "状态", dataIndex: "status", width: 110, render: (value) => <StatusTag status={value} /> },
     { title: "提交时间", dataIndex: "submitTime", width: 150 },
-    { title: "操作", key: "action", width: 250, align: "right", render: (_, p) => <Space size={2}>{p.status === "draft" && (currentUser.role === "admin" || (currentUser.role === "developer" && p.submitterId === currentUser.id)) && <><Button type="link" onClick={() => openProductEditor(p)}>继续编辑</Button>{(p.revision || 1) === 1 && !p.reviews.length && <Popconfirm title="删除这份草稿？" onConfirm={() => removeDraft(p)}><Button type="link" danger>删除</Button></Popconfirm>}</>}{currentUser.role === "developer" && p.submitterId === currentUser.id && p.status !== "draft" && <Popconfirm title="将该历史选品撤回修改？" description="当前审核状态和分配将清空，历史审核记录会保留；修改后需要重新提交。" onConfirm={() => reopenProductForEdit(p)}><Button type="link">修改并重提</Button></Popconfirm>}{currentUser.role === "developer" && p.status === "objection_pending" && <Button type="link" onClick={() => setObjectionProduct(p)}>提交异议</Button>}<Button type="link" onClick={() => setSelectedProduct(p)}>详情</Button></Space> },
+    { title: "操作", key: "action", width: 250, align: "right", render: (_, p) => <Space size={2}>{p.status === "draft" && (currentUser.role === "admin" || (currentUser.role === "developer" && p.submitterId === currentUser.id)) && <><Button type="link" onClick={() => openProductEditor(p)}>继续编辑</Button>{(p.revision || 1) === 1 && !p.reviews.length && <Popconfirm title="删除这份草稿？" onConfirm={() => removeDraft(p)}><Button type="link" danger>删除</Button></Popconfirm>}</>}{currentUser.role === "developer" && p.submitterId === currentUser.id && p.status !== "draft" && <Popconfirm title="将该历史选品撤回修改？" description="当前审核状态和分配将清空，历史审核记录会保留；修改后需要重新提交。" onConfirm={() => reopenProductForEdit(p)}><Button type="link">修改并重提</Button></Popconfirm>}{currentUser.role === "developer" && p.submitterId === currentUser.id && p.status === "objection_pending" && <Button type="link" onClick={() => setObjectionProduct(p)}>提交异议</Button>}<Button type="link" onClick={() => setSelectedProduct(p)}>详情</Button></Space> },
   ];
   return (
     <>
-      <PageHeading title={currentUser.role === "developer" ? "我的选品" : "选品管理"} description="集中查看选品资料、利润结果、审核状态与完整流转记录" extra={currentUser.role !== "operator" && <Button type="primary" icon={<PlusOutlined />} onClick={() => openProductEditor()}>新建选品</Button>} />
+      <PageHeading title={currentUser.role === "developer" ? "团队选品" : "选品管理"} description={currentUser.role === "developer" ? "开发人员可查看团队全部选品；编辑、重提和异议操作仍仅限本人选品" : "集中查看选品资料、利润结果、审核状态与完整流转记录"} extra={currentUser.role !== "operator" && <Button type="primary" icon={<PlusOutlined />} onClick={() => openProductEditor()}>新建选品</Button>} />
       <Card>
         {currentUser.role === "developer" && <Tabs activeKey={status} onChange={setStatus} items={[{ key: "draft", label: `草稿箱 ${base.filter((p) => p.status === "draft").length}` }, { key: "submitted", label: `已提交 ${base.filter((p) => p.status !== "draft").length}` }, { key: "approved_tab", label: `已通过 ${base.filter((p) => p.status === "approved").length}` }]} />}
-        <div className="table-toolbar"><Space><Input prefix={<SearchOutlined />} placeholder="搜索产品、编号或核心词" allowClear value={query} onChange={(e) => setQuery(e.target.value)} style={{ width: 280 }} />{currentUser.role !== "developer" && <Select value={status} onChange={setStatus} style={{ width: 150 }} options={[{ value: "all", label: "全部状态" }, ...Object.entries(statusMeta).map(([value, meta]) => ({ value, label: meta.label }))]} />}</Space><Text type="secondary">共 {data.length} 项选品</Text></div>
+        <div className="table-toolbar"><Space>{currentUser.role === "developer" && <Segmented value={scope} onChange={(value) => setScope(value as "team" | "mine")} options={[{ value: "team", label: `团队选品 ${roleVisibleProducts.length}` }, { value: "mine", label: `我的选品 ${roleVisibleProducts.filter((p) => p.submitterId === currentUser.id).length}` }]} />}<Input prefix={<SearchOutlined />} placeholder="搜索产品、编号或核心词" allowClear value={query} onChange={(e) => setQuery(e.target.value)} style={{ width: 280 }} />{currentUser.role !== "developer" && <Select value={status} onChange={setStatus} style={{ width: 150 }} options={[{ value: "all", label: "全部状态" }, ...Object.entries(statusMeta).map(([value, meta]) => ({ value, label: meta.label }))]} />}</Space><Text type="secondary">共 {data.length} 项选品</Text></div>
         <Table rowKey="id" dataSource={data} columns={columns} pagination={{ pageSize: 8, showSizeChanger: false }} />
       </Card>
     </>
@@ -806,7 +814,8 @@ function ReviewPage(ctx: PageContext) {
     { title: "操作", key: "action", width: 170, align: "right", render: (_, p) => {
       const latest = p.reviews.at(-1);
       const hasObjection = Boolean(latest && p.objections.some((item) => item.roundId === latest.id));
-      const canEditResult = Boolean(latest && !["draft", "pending_assign"].includes(p.status) && !hasObjection && (currentUser.role === "admin" || latest.reviewerId === currentUser.id));
+      const wasAutoTransferred = Boolean(latest && p.status === "pending_review" && p.reviewerId !== latest.reviewerId);
+      const canEditResult = Boolean(latest && !["draft", "pending_assign"].includes(p.status) && !hasObjection && !wasAutoTransferred && (currentUser.role === "admin" || latest.reviewerId === currentUser.id));
       return tab === "todo" ? <Button type="link" onClick={() => setReviewProduct(p)}>开始审核</Button> : <Space size={2}>{canEditResult && <Button type="link" onClick={() => editLatestReview(p)}>修改结果</Button>}<Button type="link" onClick={() => setSelectedProduct(p)}>详情</Button></Space>;
     } },
   ];
@@ -1071,7 +1080,7 @@ function SettingsPage(ctx: PageContext) {
         { key: "runtime", label: "本机运行状态", children: <SelfHostedStatus /> },
         { key: "feishu", label: "飞书集成", children: <Card title="可选飞书通知"><Alert title="飞书不是核心依赖" description="在服务器环境变量中配置 FEISHU_APP_ID、FEISHU_APP_SECRET 后生效；留空时不访问外网，站内通知仍会完整记录。凭据不会在页面中回显或保存。" type="info" showIcon /><Paragraph style={{ marginTop: 16 }}>管理员可在服务器运行 <Text code>npm run feishu:check</Text> 和 <Text code>npm run feishu:test</Text> 验证连接。</Paragraph></Card> },
         { key: "notify", label: "通知规则", children: <Card title="固定业务通知"><Alert type="success" showIcon message="站内通知始终开启" description="分配、审核、异议和复审事件均写入本机 SQLite；配置飞书后会额外尝试发送卡片消息。" /></Card> },
-        { key: "assign", label: "分配规则", children: <Card title="人工与轮询分配"><Paragraph>管理员可逐项选择审核人，也可在“分配管理”中执行一键轮询分配。系统不会在后台自动改变负责人。</Paragraph></Card> },
+        { key: "assign", label: "分配规则", children: <Card title="人工、轮询与不通过自动转交"><Paragraph>管理员可逐项选择审核人，也可在“分配管理”中执行一键轮询分配。运营审核不通过后，系统会自动转交其他在岗运营继续复核，最多自动轮转 2 次；第三轮或无其他运营可分配时形成最终不通过。</Paragraph></Card> },
         { key: "logs", label: `通知日志 (${state.notices.length})`, children: <Card title="最近通知"><Table rowKey="id" dataSource={state.notices} pagination={false} columns={[{ title: "时间", dataIndex: "time", width: 160 }, { title: "事件", dataIndex: "event", width: 120 }, { title: "接收人", dataIndex: "target", width: 100 }, { title: "通知内容", dataIndex: "content" }, { title: "状态", dataIndex: "success", width: 90, render: (value) => <Badge status={value ? "success" : "error"} text={value ? "成功" : "失败"} /> }]} /></Card> },
       ]} />
     </>
@@ -1085,12 +1094,12 @@ function ProductDrawer({ product, users, currentUser, onClose, onEdit, onReopen,
     ...(product.assignTime ? [{ key: "assign", time: product.assignTime, title: "分配审核", content: `分配给 ${nameOf(users, product.reviewerId)}`, color: "blue" }] : []),
     ...product.reviews.flatMap((review) => {
       const objection = product.objections.find((item) => item.roundId === review.id);
-      const items = [{ key: review.id, time: review.updatedAt || review.createdAt, title: `第 ${review.round} 轮审核 · ${decisionMeta[review.decision].label}${review.editCount ? ` · 已修改 ${review.editCount} 次` : ""}`, content: review.comment, color: review.decision === "approved" ? "green" : review.decision === "rejected" ? "red" : "orange" }];
+      const items = [{ key: review.id, time: review.updatedAt || review.createdAt, title: `第 ${review.round} 轮审核 · ${nameOf(users, review.reviewerId)} · ${decisionMeta[review.decision].label}${review.editCount ? ` · 已修改 ${review.editCount} 次` : ""}`, content: review.comment, color: review.decision === "approved" ? "green" : review.decision === "rejected" ? "red" : "orange" }];
       if (objection) items.push({ key: objection.id, time: objection.createdAt, title: "开发提交异议", content: objection.content, color: "cyan" });
       return items;
     }),
   ];
-  const canReview = ["admin", "operator"].includes(currentUser.role) && product.status === "pending_review";
+  const canReview = product.status === "pending_review" && (currentUser.role === "admin" || (currentUser.role === "operator" && product.reviewerId === currentUser.id));
   const canObject = currentUser.role === "developer" && product.submitterId === currentUser.id && product.status === "objection_pending";
   const canEdit = product.status === "draft" && (currentUser.role === "admin" || (currentUser.role === "developer" && product.submitterId === currentUser.id));
   const canReopen = currentUser.role === "developer" && product.submitterId === currentUser.id && product.status !== "draft";

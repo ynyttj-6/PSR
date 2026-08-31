@@ -883,10 +883,10 @@ export type ProductOrderByWithRelationInput = {
 export type ProductWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   code?: string
+  name?: string
   AND?: Prisma.ProductWhereInput | Prisma.ProductWhereInput[]
   OR?: Prisma.ProductWhereInput[]
   NOT?: Prisma.ProductWhereInput | Prisma.ProductWhereInput[]
-  name?: Prisma.StringFilter<"Product"> | string
   category?: Prisma.StringNullableFilter<"Product"> | string | null
   sourceUrl?: Prisma.StringNullableFilter<"Product"> | string | null
   expectedPrice?: Prisma.DecimalNullableFilter<"Product"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
@@ -957,7 +957,7 @@ export type ProductWhereUniqueInput = Prisma.AtLeast<{
   objections?: Prisma.ObjectionListRelationFilter
   attachments?: Prisma.AttachmentListRelationFilter
   auditLogs?: Prisma.AuditLogListRelationFilter
-}, "id" | "code">
+}, "id" | "code" | "name">
 
 export type ProductOrderByWithAggregationInput = {
   id?: Prisma.SortOrder

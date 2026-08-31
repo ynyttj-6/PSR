@@ -5,7 +5,7 @@ import path from "node:path";
 import { getPrisma } from "../lib/db";
 import { hashPassword } from "../lib/security/password";
 import { removeStoredFile, storeFile } from "../lib/self-hosted/storage";
-import { type LegacyExport, scalarData } from "./import-utils";
+import { normalizeImportedProducts, type LegacyExport, scalarData } from "./import-utils";
 
 function rows(data: LegacyExport, camel: keyof LegacyExport, snake: keyof LegacyExport) {
   return (data[camel] || data[snake] || []) as Array<Record<string, unknown>>;
@@ -48,7 +48,7 @@ async function main() {
     }
     await db.$transaction(async (tx) => {
       await tx.user.createMany({ data: userRows as never });
-      await tx.product.createMany({ data: products.map((row) => scalarData("Product", row)) as never });
+      await tx.product.createMany({ data: normalizeImportedProducts(products.map((row) => scalarData("Product", row))) as never });
       await tx.reviewRound.createMany({ data: reviews.map((row) => scalarData("ReviewRound", row)) as never });
       await tx.objection.createMany({ data: objections.map((row) => scalarData("Objection", row)) as never });
       await tx.attachment.createMany({ data: attachmentRows as never });

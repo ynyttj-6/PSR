@@ -16,6 +16,12 @@ export async function invalidateAuthenticatedUser(userId: string) {
   await revokeUserSessions(userId);
 }
 
-export function canAccessProduct(user: User, product: { submitterId: string; reviewerId: string | null }) {
+export function canViewProduct(user: User, product: { submitterId: string; reviewerId: string | null; reviews?: Array<{ reviewerId: string }> }) {
+  return user.role === "admin"
+    || user.role === "developer"
+    || (user.role === "operator" && (product.reviewerId === user.id || product.reviews?.some((review) => review.reviewerId === user.id)));
+}
+
+export function canModifyProduct(user: User, product: { submitterId: string; reviewerId: string | null }) {
   return user.role === "admin" || (user.role === "developer" && product.submitterId === user.id) || (user.role === "operator" && product.reviewerId === user.id);
 }

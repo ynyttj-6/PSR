@@ -16,6 +16,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (!existing) throw new ApiError(404, "选品不存在");
     if (user.role === "developer" && existing.submitterId !== user.id) throw new ApiError(403, "只能编辑自己的选品");
     if (existing.status !== "draft") throw new ApiError(409, "只有草稿可以编辑");
+    if (input.name && input.name !== existing.name) {
+      const duplicate = await db.product.findUnique({ where: { name: input.name }, select: { id: true } });
+      if (duplicate) throw new ApiError(409, "该产品名称已存在，请确认是否重复开品");
+    }
     const merged = {
       ...Object.fromEntries(Object.entries(existing).map(([key, value]) => [key, value && typeof value === "object" && "toNumber" in value ? (value as { toNumber(): number }).toNumber() : value])),
       ...input,

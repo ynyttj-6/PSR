@@ -17,7 +17,9 @@ export async function GET(request: Request) {
     const page = Math.max(Number.parseInt(url.searchParams.get("page") || "1", 10) || 1, 1);
     const pageSize = Math.min(Math.max(Number.parseInt(url.searchParams.get("pageSize") || "20", 10) || 20, 1), 100);
     const requestedStatus = url.searchParams.get("status") as ProductStatus | null;
-    const ownershipWhere = user.role === "developer" ? { submitterId: user.id } : user.role === "operator" ? { reviewerId: user.id } : {};
+    const ownershipWhere = user.role === "operator"
+      ? { OR: [{ reviewerId: user.id }, { reviews: { some: { reviewerId: user.id } } }] }
+      : {};
     const where = requestedStatus && productStatuses.has(requestedStatus) ? { ...ownershipWhere, status: requestedStatus } : ownershipWhere;
     const db = getPrisma();
     const [products, total] = await Promise.all([
@@ -33,8 +35,11 @@ export async function POST(request: Request) {
     const user = await requireUser(["admin", "developer"]);
     const input = createProductSchema.parse(await request.json());
     const { action, ...fields } = input;
+    const db = getPrisma();
+    const duplicate = await db.product.findUnique({ where: { name: fields.name }, select: { id: true } });
+    if (duplicate) throw new ApiError(409, "该产品名称已存在，请确认是否重复开品");
     const code = `PSR-${formatChinaDateCode()}-${randomUUID().slice(0, 6).toUpperCase()}`;
-    const product = await getPrisma().$transaction(async (tx) => {
+    const product = await db.$transaction(async (tx) => {
       const created = await tx.product.create({ data: { ...productData(fields), name: fields.name, category: fields.category || null, status: action === "draft" ? "draft" : "pending_assign", submitterId: user.id, code }, include: productInclude });
       await tx.auditLog.create({ data: { productId: created.id, operatorId: user.id, action: action === "draft" ? "save_draft" : "submit", detail: { code, name: input.name } } });
       return created;

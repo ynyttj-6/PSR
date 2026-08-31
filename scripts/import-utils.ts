@@ -1,4 +1,5 @@
 import { parseChinaDateTime } from "../lib/time";
+import { SEASONALITY_OPTIONS } from "../lib/product-options";
 
 const fields: Record<string, string[]> = {
   User: ["id", "name", "loginName", "passwordHash", "mustChangePassword", "passwordChangedAt", "role", "feishuUserId", "isActive", "createdAt", "updatedAt"],
@@ -43,6 +44,27 @@ export function scalarData(modelName: string, input: Record<string, unknown>, ov
     if (value !== undefined) data[field] = dateFields.has(field) ? dateValue(value) : value;
   }
   return data;
+}
+
+export function normalizeImportedProducts(rows: Array<Record<string, unknown>>) {
+  const usedNames = new Set<string>();
+  return rows.map((row, index) => {
+    const baseName = String(row.name || `未命名选品-${index + 1}`).trim();
+    const codeSuffix = String(row.code || index + 1).slice(-8);
+    let name = baseName;
+    let duplicateIndex = 1;
+    while (usedNames.has(name)) {
+      name = `${baseName}（重复-${codeSuffix}${duplicateIndex > 1 ? `-${duplicateIndex}` : ""}）`;
+      duplicateIndex += 1;
+    }
+    usedNames.add(name);
+    const seasonality = row.seasonality == null || row.seasonality === ""
+      ? row.seasonality
+      : SEASONALITY_OPTIONS.includes(String(row.seasonality) as (typeof SEASONALITY_OPTIONS)[number])
+        ? row.seasonality
+        : "不确定";
+    return { ...row, name, seasonality };
+  });
 }
 
 export type LegacyExport = {

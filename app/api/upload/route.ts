@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { getPrisma } from "@/lib/db";
-import { requireUser, canAccessProduct } from "@/lib/api/auth";
+import { requireUser, canModifyProduct } from "@/lib/api/auth";
 import { ApiError, handleApiError, ok } from "@/lib/api/response";
 import { removeStoredFile, storeFile, validateFileContent } from "@/lib/self-hosted/storage";
 
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     const db = getPrisma();
     const product = await db.product.findUnique({ where: { id: productId }, include: { _count: { select: { attachments: true } } } });
     if (!product) throw new ApiError(404, "选品不存在");
-    if (!canAccessProduct(user, product)) throw new ApiError(403, "无权为该选品上传附件");
+    if (!canModifyProduct(user, product)) throw new ApiError(403, "无权为该选品上传附件");
     if (product._count.attachments >= 20) throw new ApiError(409, "每个选品最多上传 20 个附件");
     if (objectionId) {
       const objection = await db.objection.findFirst({ where: { id: objectionId, productId } });

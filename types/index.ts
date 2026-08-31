@@ -10,6 +10,7 @@ export type ProductStatus =
   | "objection_pending";
 export type Decision = "approved" | "rejected" | "returned" | "redevelop";
 export type NoticeStatus = "success" | "failed" | "skipped";
+export type Seasonality = "强季节性" | "弱季节性" | "非季节性" | "不确定";
 
 export interface User {
   id: string;
@@ -71,7 +72,7 @@ export interface Product {
   coreKeyword?: string;
   priceRange?: string;
   topCompetitorLink?: string;
-  seasonality?: string;
+  seasonality?: Seasonality;
   usageScenario?: string;
   iterationPlan?: string;
   targetAudience?: string;

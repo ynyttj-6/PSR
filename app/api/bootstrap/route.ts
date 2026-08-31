@@ -11,7 +11,9 @@ export async function GET() {
   try {
     const currentUser = await requireUser();
     const db = getPrisma();
-    const where = currentUser.role === "developer" ? { submitterId: currentUser.id } : currentUser.role === "operator" ? { reviewerId: currentUser.id } : {};
+    const where = currentUser.role === "operator"
+      ? { OR: [{ reviewerId: currentUser.id }, { reviews: { some: { reviewerId: currentUser.id } } }] }
+      : {};
     const [products, notices, totalProducts, allUsers] = await Promise.all([
       db.product.findMany({ where, include: productInclude, orderBy: { submitTime: "desc" }, take: INITIAL_PRODUCT_LIMIT }),
       db.notificationLog.findMany({ where: currentUser.role === "admin" ? {} : { recipientId: currentUser.id }, include: { recipient: true }, orderBy: { createdAt: "desc" }, take: INITIAL_NOTICE_LIMIT }),

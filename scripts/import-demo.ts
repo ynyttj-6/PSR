@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { getPrisma } from "../lib/db";
 import { hashPassword } from "../lib/security/password";
-import { scalarData } from "./import-utils";
+import { normalizeImportedProducts, scalarData } from "./import-utils";
 import type { AppState } from "../types";
 
 async function main() {
@@ -46,7 +46,7 @@ async function main() {
   });
   await db.$transaction(async (tx) => {
     await tx.user.createMany({ data: userRows as never });
-    await tx.product.createMany({ data: productRows as never });
+    await tx.product.createMany({ data: normalizeImportedProducts(productRows) as never });
     await tx.reviewRound.createMany({ data: reviewRows as never });
     await tx.objection.createMany({ data: objectionRows as never });
   });

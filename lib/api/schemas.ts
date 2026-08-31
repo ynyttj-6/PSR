@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SEASONALITY_OPTIONS } from "@/lib/product-options";
 
 const optionalText = (max = 5000) => z.string().trim().max(max).optional();
 const optionalUrl = z.union([z.url(), z.literal("")]).optional();
@@ -15,7 +16,7 @@ export const productFieldsSchema = z.object({
   coreKeyword: optionalText(300),
   priceRange: optionalText(100),
   topCompetitorLink: optionalUrl,
-  seasonality: optionalText(),
+  seasonality: z.enum(SEASONALITY_OPTIONS).optional(),
   usageScenario: optionalText(),
   iterationPlan: optionalText(10000),
   targetAudience: optionalText(),

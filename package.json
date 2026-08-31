@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "postbuild": "tsx scripts/prepare-standalone.ts",
+    "postbuild": "node scripts/prepare-standalone.mjs",
     "start": "node --env-file=.env.local .next/standalone/server.js",
     "postinstall": "prisma generate",
     "lint": "tsc --noEmit",

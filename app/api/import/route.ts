@@ -22,7 +22,7 @@ export async function POST(request: Request) {
       const submitTimeText = text(row["选品时间"]);
       const parsedTime = submitTimeText ? parseChinaDateTime(submitTimeText) : new Date();
       if (!parsedTime) throw new ApiError(400, `第 ${index + 2} 行选品时间无效，请使用 YYYY-MM-DD HH:mm 北京时间格式`);
-      const exists = await db.product.findFirst({ where: { name, submitTime: { gte: new Date(parsedTime.getTime() - 60_000), lte: new Date(parsedTime.getTime() + 60_000) } } });
+      const exists = await db.product.findUnique({ where: { name } });
       if (exists) { duplicates += 1; continue; }
       const submitter = users.find((user) => user.name === text(row["开发人员"])) || defaultSubmitter;
       const reviewer = users.find((user) => user.role === "operator" && user.name === text(row["运营分配"]));
