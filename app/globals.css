@@ -97,6 +97,8 @@ button, input { font: inherit; }
 .calculation-panel .ant-statistic { padding: 7px 8px; }
 .calculation-panel .ant-statistic-title { font-size: 11px; }
 .calculation-panel .ant-statistic-content { font-size: 18px; }
+.calculation-panel .ant-alert { margin-bottom: 4px; }
+.calculation-panel .ant-divider { margin: 16px 0 6px; color: #516078; font-size: 12px; }
 .calculation-panel.compact { margin-top: 0; }
 .preview-descriptions { margin-top: 22px; }
 .analysis-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }

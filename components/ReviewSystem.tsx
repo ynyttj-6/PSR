@@ -74,7 +74,7 @@ import UserOutlined from "@ant-design/icons/UserOutlined";
 import zhCN from "antd/locale/zh_CN";
 import { formatChinaDate, formatChinaLongDate } from "@/lib/time";
 import type { AppState, Decision, NoticeLog, NoticeStatus, Product, ProductStatus, Role, User } from "@/types";
-import { calculateProductEconomics } from "@/lib/product-calculations";
+import { calculateProductEconomics, type ProductCalculationResult } from "@/lib/product-calculations";
 import { SEASONALITY_OPTIONS } from "@/lib/product-options";
 
 const { Header, Sider, Content } = Layout;
@@ -186,6 +186,66 @@ function normalizeUploadFiles(event: UploadFile[] | { fileList?: UploadFile[] })
   return Array.isArray(event) ? event : event?.fileList || [];
 }
 
+function FbaCalculationPanel({ economics, compact = false }: { economics: ProductCalculationResult; compact?: boolean }) {
+  const value = (amount?: number) => amount ?? "—";
+  const seasonLabel = economics.fbaRateSeason === "peak" ? "旺季" : economics.fbaRateSeason === "off_peak" ? "淡季" : "待计算";
+  const hasFee = typeof economics.fbaFee === "number";
+  const outsideStandardSize = economics.fbaSizeTier === "超出标准件范围";
+  const dimensions = [economics.longestCm, economics.medianCm, economics.shortestCm].every((item) => typeof item === "number")
+    ? `${economics.longestCm} × ${economics.medianCm} × ${economics.shortestCm}`
+    : "—";
+  const profitColor = (amount?: number) => typeof amount === "number" ? (amount >= 0 ? "#12a47d" : "#cf1322") : undefined;
+  const marginColor = (amount?: number) => typeof amount === "number" ? (amount >= 20 ? "#12a47d" : amount >= 0 ? "#d48806" : "#cf1322") : undefined;
+
+  return (
+    <div className={`calculation-panel${compact ? " compact" : ""}`}>
+      <Alert
+        type={outsideStandardSize ? "error" : hasFee ? "info" : "warning"}
+        showIcon
+        title={outsideStandardSize ? "超出标准件范围，系统不估算 FBA 配送费" : hasFee ? `当前采用${seasonLabel}费率：$${economics.fbaFee?.toFixed(2)}` : "请完整填写售价、包装尺寸和重量"}
+        description="适用 Amazon.com US 2026 非服装、非危险品标准件；小号按实重，大号取实重与体积重较大值，费用含 3.5% 燃油附加费。采购前请用 Seller Central Revenue Calculator 复核。"
+      />
+
+      <Divider titlePlacement="left" plain>计费判定</Divider>
+      <Row gutter={[12, 12]}>
+        <Col span={6}><Statistic title="尺寸分段" value={economics.fbaSizeTier || "—"} /></Col>
+        <Col span={6}><Statistic title="售价档位" value={economics.fbaPriceBand || "—"} /></Col>
+        <Col span={6}><Statistic title="费率行" value={economics.fbaRateKey || "—"} /></Col>
+        <Col span={6}><Statistic title="当前费率季节" value={seasonLabel} /></Col>
+        <Col span={6}><Statistic title="排序后尺寸（长 × 中 × 短）" value={dimensions} suffix={dimensions === "—" ? undefined : "cm"} /></Col>
+        <Col span={6}><Statistic title="实重" value={value(economics.actualWeightOz)} suffix={economics.actualWeightOz == null ? undefined : "oz"} precision={6} /></Col>
+        <Col span={6}><Statistic title="体积重" value={value(economics.dimensionalWeightOz)} suffix={economics.dimensionalWeightOz == null ? undefined : "oz"} precision={6} /></Col>
+        <Col span={6}><Statistic title="计费重" value={value(economics.billingWeightOz)} suffix={economics.billingWeightOz == null ? undefined : `oz / ${economics.billingWeightLb} lb`} precision={6} /></Col>
+      </Row>
+
+      <Divider titlePlacement="left" plain>淡旺季配送费</Divider>
+      <Row gutter={[12, 12]}>
+        <Col span={6}><Statistic title="淡季基础配送费" value={value(economics.offPeakFbaBaseFee)} prefix={economics.offPeakFbaBaseFee == null ? undefined : "$"} precision={2} /></Col>
+        <Col span={6}><Statistic title="淡季燃油附加费" value={value(economics.offPeakFuelSurcharge)} prefix={economics.offPeakFuelSurcharge == null ? undefined : "$"} precision={2} /></Col>
+        <Col span={6}><Statistic title="淡季费用合计" value={value(economics.offPeakFbaFee)} prefix={economics.offPeakFbaFee == null ? undefined : "$"} precision={2} /></Col>
+        <Col span={6}><Statistic title="旺季每件加收" value={value(economics.fbaPeakAddOn)} prefix={economics.fbaPeakAddOn == null ? undefined : "$"} precision={2} /></Col>
+        <Col span={6}><Statistic title="旺季基础配送费" value={value(economics.peakFbaBaseFee)} prefix={economics.peakFbaBaseFee == null ? undefined : "$"} precision={2} /></Col>
+        <Col span={6}><Statistic title="旺季燃油附加费" value={value(economics.peakFuelSurcharge)} prefix={economics.peakFuelSurcharge == null ? undefined : "$"} precision={2} /></Col>
+        <Col span={6}><Statistic title="旺季费用合计" value={value(economics.peakFbaFee)} prefix={economics.peakFbaFee == null ? undefined : "$"} precision={2} /></Col>
+        <Col span={6}><Statistic title="旺季较淡季增加" value={value(economics.peakFbaIncrease)} prefix={economics.peakFbaIncrease == null ? undefined : "$"} precision={2} /></Col>
+        {(economics.fbaLargeSurcharge ?? 0) > 0 && <Col span={6}><Statistic title="大号超 3 lb 加收" value={economics.fbaLargeSurcharge} prefix="$" precision={2} /></Col>}
+      </Row>
+
+      <Divider titlePlacement="left" plain>单件利润核算</Divider>
+      <Row gutter={[12, 12]}>
+        <Col span={6}><Statistic title="建议售价" value={value(economics.salePrice)} prefix={economics.salePrice == null ? undefined : "$"} precision={2} /></Col>
+        <Col span={6}><Statistic title="销售佣金" value={value(economics.commissionAmount)} prefix={economics.commissionAmount == null ? undefined : "$"} precision={2} /></Col>
+        <Col span={6}><Statistic title="产品成本（折 USD）" value={value(economics.productCostUsd)} prefix={economics.productCostUsd == null ? undefined : "$"} precision={2} /></Col>
+        <Col span={6}><Statistic title="头程费用" value={value(economics.shippingCostUsd)} prefix={economics.shippingCostUsd == null ? undefined : "$"} precision={2} /></Col>
+        <Col span={6}><Statistic title={`${seasonLabel}单件利润`} value={value(economics.profitAmount)} prefix={economics.profitAmount == null ? undefined : "$"} precision={2} styles={{ content: { color: profitColor(economics.profitAmount) } }} /></Col>
+        <Col span={6}><Statistic title={`${seasonLabel}利润率`} value={value(economics.profitMargin)} suffix={economics.profitMargin == null ? undefined : "%"} precision={2} styles={{ content: { color: marginColor(economics.profitMargin) } }} /></Col>
+        <Col span={6}><Statistic title="淡季利润 / 利润率" value={value(economics.offPeakProfitAmount)} prefix={economics.offPeakProfitAmount == null ? undefined : "$"} suffix={economics.offPeakProfitMargin == null ? undefined : ` / ${economics.offPeakProfitMargin}%`} precision={2} styles={{ content: { color: profitColor(economics.offPeakProfitAmount) } }} /></Col>
+        <Col span={6}><Statistic title="旺季利润 / 利润率" value={value(economics.peakProfitAmount)} prefix={economics.peakProfitAmount == null ? undefined : "$"} suffix={economics.peakProfitMargin == null ? undefined : ` / ${economics.peakProfitMargin}%`} precision={2} styles={{ content: { color: profitColor(economics.peakProfitAmount) } }} /></Col>
+      </Row>
+    </div>
+  );
+}
+
 function ProductWizardFields({ step, economics, values }: { step: number; economics: ReturnType<typeof calculateProductEconomics>; values: Record<string, unknown> }) {
   const upload = (hint: string) => <Upload.Dragger beforeUpload={() => false} maxCount={5} accept=".jpg,.jpeg,.png,.pdf"><p className="ant-upload-drag-icon"><InboxOutlined /></p><p>{hint}</p><Text type="secondary">JPG / PNG / PDF，单文件不超过 10MB</Text></Upload.Dragger>;
   return <>
@@ -220,11 +280,10 @@ function ProductWizardFields({ step, economics, values }: { step: number; econom
       <Form.Item label="供应商备注" name="supplierRemark">{textArea("报价条件、打样与补充说明")}</Form.Item>
     </div>
     <div style={{ display: step === 3 ? "block" : "none" }}>
-      <Alert type="warning" showIcon title="FBA 费用为系统估算" description="按 Amazon.com US 2026 非服装费率分段并计入 3.5% 附加费；采购前请用 Seller Central Revenue Calculator 复核。" />
       <Row gutter={16} className="wizard-fields"><Col span={6}><Form.Item label="长（cm）" name="lengthCm" rules={[requiredRule]}><InputNumber min={0.01} style={{ width: "100%" }} /></Form.Item></Col><Col span={6}><Form.Item label="宽（cm）" name="widthCm" rules={[requiredRule]}><InputNumber min={0.01} style={{ width: "100%" }} /></Form.Item></Col><Col span={6}><Form.Item label="高（cm）" name="heightCm" rules={[requiredRule]}><InputNumber min={0.01} style={{ width: "100%" }} /></Form.Item></Col><Col span={6}><Form.Item label="重量（g）" name="weightG" rules={[requiredRule]}><InputNumber min={0.01} style={{ width: "100%" }} /></Form.Item></Col></Row>
       <Row gutter={16}><Col span={8}><Form.Item label="佣金比例" name="commissionRate"><InputNumber min={0} max={1} step={0.01} style={{ width: "100%" }} /></Form.Item></Col><Col span={8}><Form.Item label="人民币/美元汇率" name="exchangeRate"><InputNumber min={0.01} precision={4} style={{ width: "100%" }} /></Form.Item></Col><Col span={8}><Form.Item label="头程费用（USD/件）" name="shippingCost"><InputNumber min={0} precision={2} prefix="$" style={{ width: "100%" }} /></Form.Item></Col></Row>
       <Row gutter={16}><Col span={8}><Form.Item label="库存数量" name="inventoryQuantity" extra="留空时按建议发货数量计算"><InputNumber min={0} precision={0} style={{ width: "100%" }} /></Form.Item></Col><Col span={16}><Alert type="info" showIcon title={`库存货值：¥${economics.inventoryValue ?? 0}`} description="库存数量 × 产品成本；用于评估首批备货资金占用。" /></Col></Row>
-      <Row gutter={[12, 12]} className="calculation-panel"><Col span={8}><Statistic title="尺寸分段" value={economics.fbaSizeTier || "待计算"} /></Col><Col span={8}><Statistic title="体积重" value={economics.volumetricWeightKg ?? 0} suffix="kg" precision={3} /></Col><Col span={8}><Statistic title="计费重" value={economics.billingWeightLb ?? 0} suffix="lb" precision={3} /></Col><Col span={8}><Statistic title="FBA 配送费" value={economics.fbaFee ?? 0} prefix="$" precision={2} /></Col><Col span={8}><Statistic title="单件利润" value={economics.profitAmount ?? 0} prefix="$" precision={2} styles={{ content: { color: (economics.profitAmount ?? 0) >= 0 ? "#12a47d" : "#cf1322" } }} /></Col><Col span={8}><Statistic title="利润率" value={economics.profitMargin ?? 0} suffix="%" precision={2} styles={{ content: { color: (economics.profitMargin ?? 0) >= 20 ? "#12a47d" : "#d48806" } }} /></Col></Row>
+      <FbaCalculationPanel economics={economics} />
     </div>
     <div style={{ display: step === 4 ? "block" : "none" }}>
       <Row gutter={[16, 16]}><Col span={12}><Form.Item label="产品主图" name="productImages" valuePropName="fileList" getValueFromEvent={normalizeUploadFiles}>{upload("上传自己的产品主图")}</Form.Item></Col><Col span={12}><Form.Item label="卖家精灵/竞品截图" name="competitorScreenshots" valuePropName="fileList" getValueFromEvent={normalizeUploadFiles}>{upload("上传市场与竞品数据截图")}</Form.Item></Col><Col span={12}><Form.Item label="其他支撑数据" name="supportingFiles" valuePropName="fileList" getValueFromEvent={normalizeUploadFiles}>{upload("上传支撑结论的数据截图")}</Form.Item></Col><Col span={12}><Form.Item label="供应商资料" name="supplierFiles" valuePropName="fileList" getValueFromEvent={normalizeUploadFiles}>{upload("上传报价或供应商信息")}</Form.Item></Col></Row>
@@ -234,7 +293,8 @@ function ProductWizardFields({ step, economics, values }: { step: number; econom
       <Descriptions bordered column={2} className="preview-descriptions" items={[
         { key: "name", label: "产品名称", children: String(values.name || "—") }, { key: "keyword", label: "核心关键词", children: String(values.coreKeyword || "—") },
         { key: "price", label: "建议/最低售价", children: `$${values.suggestedPrice || 0} / $${values.minPrice || 0}` }, { key: "cost", label: "产品成本", children: `¥${values.productCostCny || 0}` },
-        { key: "fba", label: "FBA 费用", children: `$${economics.fbaFee ?? 0}` }, { key: "profit", label: "利润率", children: `${economics.profitMargin ?? 0}%` },
+        { key: "fba", label: "当前 FBA 费用", children: economics.fbaFee == null ? "—" : `$${economics.fbaFee}` }, { key: "seasonFees", label: "淡季 / 旺季 FBA", children: economics.offPeakFbaFee == null ? "—" : `$${economics.offPeakFbaFee} / $${economics.peakFbaFee}` },
+        { key: "profit", label: "当前利润率", children: economics.profitMargin == null ? "—" : `${economics.profitMargin}%` }, { key: "seasonProfits", label: "淡季 / 旺季利润", children: economics.offPeakProfitAmount == null ? "—" : `$${economics.offPeakProfitAmount} / $${economics.peakProfitAmount}` },
         { key: "supplier", label: "供应商", children: String(values.supplierName || "—") }, { key: "qty", label: "建议发货量", children: String(values.suggestedQuantity || "—") },
         { key: "inventory", label: "库存数量", children: String(values.inventoryQuantity || values.suggestedQuantity || "—") }, { key: "inventoryValue", label: "库存货值", children: `¥${economics.inventoryValue ?? 0}` },
       ]} />
@@ -1089,6 +1149,7 @@ function SettingsPage(ctx: PageContext) {
 
 function ProductDrawer({ product, users, currentUser, onClose, onEdit, onReopen, onReview, onObjection }: { product: Product | null; users: User[]; currentUser: User; onClose: () => void; onEdit: (p: Product) => void; onReopen: (p: Product) => Promise<void>; onReview: (p: Product) => void; onObjection: (p: Product) => void }) {
   if (!product) return null;
+  const economics = calculateProductEconomics(product);
   const timeline = [
     { key: "submit", time: product.submitTime, title: "提交选品", content: `${nameOf(users, product.submitterId)} 提交了选品资料`, color: "blue" },
     ...(product.assignTime ? [{ key: "assign", time: product.assignTime, title: "分配审核", content: `分配给 ${nameOf(users, product.reviewerId)}`, color: "blue" }] : []),
@@ -1128,7 +1189,13 @@ function ProductDrawer({ product, users, currentUser, onClose, onEdit, onReopen,
         ]} />
         <Divider />
         <Title level={5}>规格与利润核算</Title>
-        <Row gutter={[12, 12]} className="calculation-panel compact"><Col span={6}><Statistic title="包装尺寸" value={`${product.lengthCm || 0} × ${product.widthCm || 0} × ${product.heightCm || 0} cm`} /></Col><Col span={6}><Statistic title="重量" value={product.weightG || 0} suffix="g" /></Col><Col span={6}><Statistic title="FBA 分段" value={product.fbaSizeTier || "—"} /></Col><Col span={6}><Statistic title="FBA 费用" value={product.fbaFee || 0} prefix="$" precision={2} /></Col><Col span={6}><Statistic title="计费重" value={product.billingWeightLb || 0} suffix="lb" precision={3} /></Col><Col span={6}><Statistic title="佣金比例" value={(product.commissionRate || 0) * 100} suffix="%" /></Col><Col span={6}><Statistic title="利润额" value={product.profitAmount || 0} prefix="$" precision={2} /></Col><Col span={6}><Statistic title="利润率" value={product.profitMargin || 0} suffix="%" precision={2} /></Col><Col span={6}><Statistic title="库存数量" value={product.inventoryQuantity ?? product.suggestedQuantity ?? 0} /></Col><Col span={6}><Statistic title="库存货值" value={product.inventoryValue || 0} prefix="¥" precision={2} /></Col></Row>
+        <Descriptions bordered column={4} size="small" items={[
+          { key: "dimensions", label: "包装尺寸", children: `${product.lengthCm || "—"} × ${product.widthCm || "—"} × ${product.heightCm || "—"} cm` },
+          { key: "weight", label: "重量", children: product.weightG == null ? "—" : `${product.weightG} g` },
+          { key: "commission", label: "佣金比例", children: product.commissionRate == null ? "15%（默认）" : `${product.commissionRate * 100}%` },
+          { key: "inventory", label: "库存 / 货值", children: `${product.inventoryQuantity ?? product.suggestedQuantity ?? "—"} 件 / ¥${economics.inventoryValue ?? "—"}` },
+        ]} />
+        <FbaCalculationPanel economics={economics} compact />
         <Divider />
         <Title level={5}>资料附件 <Text type="secondary" className="small-text">({product.attachments.length})</Text></Title>
         {product.attachments.length ? <div className="attachment-list">{product.attachments.map((file) => <div key={file.id}><FileSearchOutlined /><span><strong>{file.name}</strong><small>{attachmentLabel[file.attachmentType || "data_screenshot"]} · {Math.max(file.size / 1024, 1).toFixed(0)} KB</small></span><Button type="link" href={`/api/files/${file.id}`} target="_blank">下载</Button></div>)}</div> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无附件" />}

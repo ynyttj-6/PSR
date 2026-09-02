@@ -28,7 +28,13 @@ export function productData(input: ProductFields) {
   const clean = Object.fromEntries(Object.entries(input).filter(([key]) => allowed.includes(key)).map(([key, value]) => [key, value === "" ? null : value]));
   return {
     ...clean,
-    ...calculated,
+    volumetricWeightKg: calculated.volumetricWeightKg,
+    billingWeightLb: calculated.billingWeightLb,
+    fbaSizeTier: calculated.fbaSizeTier,
+    fbaFee: calculated.fbaFee,
+    profitAmount: calculated.profitAmount,
+    profitMargin: calculated.profitMargin,
+    inventoryValue: calculated.inventoryValue,
     sourceUrl: input.competitorLink || null,
     expectedPrice: input.suggestedPrice,
   };

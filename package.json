@@ -18,6 +18,8 @@
     "feishu:check": "tsx scripts/check-feishu.ts",
     "feishu:log:check": "tsx scripts/check-feishu-log.ts",
     "feishu:test": "tsx scripts/test-feishu.ts",
+    "fba:check": "node --experimental-strip-types scripts/check-fba-calculations.ts",
+    "fba:recalculate": "node --env-file=.env.local --experimental-strip-types scripts/recalculate-fba.ts --apply",
     "review:check": "tsx scripts/check-review.ts",
     "timezone:check": "tsx scripts/check-timezone.ts",
     "selfhost:check": "tsx scripts/check-production.ts",
