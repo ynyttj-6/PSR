@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   App as AntApp,
@@ -73,12 +73,13 @@ import TeamOutlined from "@ant-design/icons/TeamOutlined";
 import UserOutlined from "@ant-design/icons/UserOutlined";
 import zhCN from "antd/locale/zh_CN";
 import { formatChinaDate, formatChinaLongDate } from "@/lib/time";
-import type { AppState, Decision, NoticeLog, NoticeStatus, Product, ProductStatus, Role, User } from "@/types";
+import type { AppState, Attachment, Decision, NoticeLog, NoticeStatus, Product, ProductStatus, Role, User } from "@/types";
 import { calculateProductEconomics, type ProductCalculationResult } from "@/lib/product-calculations";
 import { SEASONALITY_OPTIONS } from "@/lib/product-options";
 
 const { Header, Sider, Content } = Layout;
 const { Title, Text, Paragraph } = Typography;
+type DraftSaveStatus = "idle" | "waiting_name" | "pending" | "saving" | "saved" | "error";
 
 async function apiRequest<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init);
@@ -142,6 +143,21 @@ function StatusTag({ status }: { status: ProductStatus }) {
 function RoleTag({ role }: { role: Role }) {
   const meta = roleMeta[role];
   return <Tag color={meta.color}>{meta.label}</Tag>;
+}
+
+function DraftSaveIndicator({ status, savedAt, error }: { status: DraftSaveStatus; savedAt: string; error: string }) {
+  const meta = status === "waiting_name"
+    ? { badge: "warning" as const, text: "填写产品名称后自动保存" }
+    : status === "pending"
+      ? { badge: "processing" as const, text: "等待自动保存…" }
+      : status === "saving"
+        ? { badge: "processing" as const, text: "正在保存草稿…" }
+        : status === "saved"
+          ? { badge: "success" as const, text: `已自动保存${savedAt ? ` · ${savedAt}` : ""}` }
+          : status === "error"
+            ? { badge: "error" as const, text: "自动保存失败" }
+            : { badge: "default" as const, text: "修改后自动保存" };
+  return <Tooltip title={status === "error" ? error : "停止输入 1 秒后自动保存；关闭或提交前会等待最后一次保存完成。"}><span className="draft-save-status"><Badge status={meta.badge} text={meta.text} /></span></Tooltip>;
 }
 
 function MiniTrend({ values, color = "#1677ff" }: { values: number[]; color?: string }) {
@@ -335,6 +351,10 @@ function ReviewSystemInner() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [productStep, setProductStep] = useState(0);
   const [draftSavedVersion, setDraftSavedVersion] = useState(0);
+  const [draftSaveStatus, setDraftSaveStatus] = useState<DraftSaveStatus>("idle");
+  const [draftSavedAt, setDraftSavedAt] = useState("");
+  const [draftSaveError, setDraftSaveError] = useState("");
+  const [productActionLoading, setProductActionLoading] = useState(false);
   const [reviewProduct, setReviewProduct] = useState<Product | null>(null);
   const [editingReviewRoundId, setEditingReviewRoundId] = useState<string | null>(null);
   const [objectionProduct, setObjectionProduct] = useState<Product | null>(null);
@@ -345,6 +365,14 @@ function ReviewSystemInner() {
   const [objectionForm] = Form.useForm();
   const [assignForm] = Form.useForm();
   const [userForm] = Form.useForm();
+  const editingProductRef = useRef<Product | null>(null);
+  const draftAutoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const draftAutoSaveChainRef = useRef<Promise<void>>(Promise.resolve());
+  const draftSessionRef = useRef(0);
+  const draftChangeVersionRef = useRef(0);
+  const draftEnqueuedVersionRef = useRef(0);
+  const draftLastErrorRef = useRef("");
+  const autoSavedUploadUidsRef = useRef(new Set<string>());
   const reviewDecision = Form.useWatch("decision", reviewForm) as Decision | undefined;
   const hasObjection = Form.useWatch("hasObjection", objectionForm);
   const { message: appMessage } = AntApp.useApp();
@@ -392,7 +420,151 @@ function ReviewSystemInner() {
     if (ready && !canRenderSelectedPage) router.replace("/dashboard");
   }, [ready, canRenderSelectedPage, router]);
 
+  const clearDraftAutoSaveTimer = () => {
+    if (draftAutoSaveTimerRef.current) clearTimeout(draftAutoSaveTimerRef.current);
+    draftAutoSaveTimerRef.current = null;
+  };
+
+  const productPayload = (values: Record<string, unknown>) => Object.fromEntries(
+    Object.entries(values).filter(([key]) => !productAttachmentGroups.some(([field]) => field === key)),
+  );
+
+  const replaceProductInState = (product: Product) => {
+    setState((old) => ({
+      ...old,
+      products: old.products.some((item) => item.id === product.id)
+        ? old.products.map((item) => item.id === product.id ? product : item)
+        : [product, ...old.products],
+    }));
+  };
+
+  async function persistDraftSnapshot(session: number, version: number) {
+    if (session !== draftSessionRef.current) return;
+    const values = productForm.getFieldsValue(true) as Record<string, unknown>;
+    if (!values.name || String(values.name).trim().length < 2) {
+      if (version === draftChangeVersionRef.current) setDraftSaveStatus("waiting_name");
+      return;
+    }
+
+    setDraftSaveStatus("saving");
+    setDraftSaveError("");
+    draftLastErrorRef.current = "";
+    try {
+      const payload = productPayload(values);
+      let product = editingProductRef.current
+        ? await apiRequest<Product>(`/api/products/${editingProductRef.current.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
+        : await apiRequest<Product>("/api/products", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, action: "draft" }) });
+
+      for (const [field, attachmentType] of productAttachmentGroups) {
+        const attachments = Array.isArray(values[field]) ? values[field] as UploadFile[] : [];
+        for (const attachment of attachments) {
+          if (!attachment.originFileObj || autoSavedUploadUidsRef.current.has(attachment.uid)) continue;
+          const formData = new FormData();
+          formData.append("productId", product.id);
+          formData.append("attachmentType", attachmentType);
+          formData.append("file", attachment.originFileObj);
+          const uploaded = await apiRequest<Attachment>("/api/upload", { method: "POST", body: formData });
+          autoSavedUploadUidsRef.current.add(attachment.uid);
+          product = { ...product, attachments: [...product.attachments.filter((item) => item.id !== uploaded.id), uploaded] };
+        }
+      }
+
+      if (session !== draftSessionRef.current) return;
+      editingProductRef.current = product;
+      setEditingProduct(product);
+      replaceProductInState(product);
+      if (version === draftChangeVersionRef.current) {
+        setDraftSaveStatus("saved");
+        setDraftSavedAt(new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }));
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "自动保存失败";
+      draftLastErrorRef.current = errorMessage;
+      if (session === draftSessionRef.current) {
+        setDraftSaveStatus("error");
+        setDraftSaveError(errorMessage);
+      }
+      throw error;
+    }
+  }
+
+  const enqueueDraftAutoSave = (session: number, version: number) => {
+    draftEnqueuedVersionRef.current = Math.max(draftEnqueuedVersionRef.current, version);
+    const next = draftAutoSaveChainRef.current.catch(() => undefined).then(() => persistDraftSnapshot(session, version));
+    draftAutoSaveChainRef.current = next.catch(() => undefined);
+    return next;
+  };
+
+  const scheduleDraftAutoSave = () => {
+    const session = draftSessionRef.current;
+    const version = ++draftChangeVersionRef.current;
+    clearDraftAutoSaveTimer();
+    const name = productForm.getFieldValue("name");
+    if (!name || String(name).trim().length < 2) {
+      setDraftSaveStatus("waiting_name");
+      return;
+    }
+    setDraftSaveStatus("pending");
+    setDraftSaveError("");
+    draftAutoSaveTimerRef.current = setTimeout(() => {
+      draftAutoSaveTimerRef.current = null;
+      void enqueueDraftAutoSave(session, version).catch(() => undefined);
+    }, 1000);
+  };
+
+  const flushDraftAutoSave = async () => {
+    clearDraftAutoSaveTimer();
+    const session = draftSessionRef.current;
+    const version = draftChangeVersionRef.current;
+    if (version > draftEnqueuedVersionRef.current) {
+      await enqueueDraftAutoSave(session, version).catch(() => undefined);
+    } else {
+      await draftAutoSaveChainRef.current;
+    }
+    return !draftLastErrorRef.current;
+  };
+
+  const resetProductEditor = () => {
+    clearDraftAutoSaveTimer();
+    draftSessionRef.current += 1;
+    draftChangeVersionRef.current = 0;
+    draftEnqueuedVersionRef.current = 0;
+    draftLastErrorRef.current = "";
+    autoSavedUploadUidsRef.current.clear();
+    editingProductRef.current = null;
+    setDraftSaveStatus("idle");
+    setDraftSavedAt("");
+    setDraftSaveError("");
+    setNewProductOpen(false);
+    setEditingProduct(null);
+    productForm.resetFields();
+  };
+
+  const closeProductEditor = async () => {
+    if (productActionLoading) return;
+    const name = productForm.getFieldValue("name");
+    if (productForm.isFieldsTouched() && (!name || String(name).trim().length < 2)) {
+      appMessage.warning("请先填写至少 2 个字的产品名称，系统才能创建草稿");
+      return;
+    }
+    if (productForm.isFieldsTouched() && !(await flushDraftAutoSave())) {
+      appMessage.error(draftLastErrorRef.current || "草稿尚未保存，请重试");
+      return;
+    }
+    resetProductEditor();
+  };
+
   const openProductEditor = (product?: Product) => {
+    clearDraftAutoSaveTimer();
+    draftSessionRef.current += 1;
+    draftChangeVersionRef.current = 0;
+    draftEnqueuedVersionRef.current = 0;
+    draftLastErrorRef.current = "";
+    autoSavedUploadUidsRef.current.clear();
+    editingProductRef.current = product || null;
+    setDraftSaveStatus("idle");
+    setDraftSavedAt("");
+    setDraftSaveError("");
     setEditingProduct(product || null);
     setProductStep(0);
     productForm.resetFields();
@@ -449,31 +621,36 @@ function ReviewSystemInner() {
   };
 
   const createProduct = async (action: "draft" | "submit") => {
+    setProductActionLoading(true);
     try {
+      await flushDraftAutoSave();
       const values = action === "submit" ? await productForm.validateFields() : productForm.getFieldsValue(true);
       if (!values.name || String(values.name).trim().length < 2) throw new Error("请至少填写产品名称后再保存草稿");
       const groups = productAttachmentGroups;
-      const payload = Object.fromEntries(Object.entries(values).filter(([key]) => !groups.some(([field]) => field === key)));
+      const payload = productPayload(values);
       let product: Product;
-      if (editingProduct) {
-        product = await apiRequest<Product>(`/api/products/${editingProduct.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-        if (action === "submit") product = await apiRequest<Product>(`/api/products/${editingProduct.id}/submit`, { method: "POST" });
+      const currentDraft = editingProductRef.current;
+      if (currentDraft) {
+        product = await apiRequest<Product>(`/api/products/${currentDraft.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+        if (action === "submit") product = await apiRequest<Product>(`/api/products/${currentDraft.id}/submit`, { method: "POST" });
       } else {
         product = await apiRequest<Product>("/api/products", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, action }) });
       }
       for (const [field, attachmentType] of groups) {
         const attachments: UploadFile[] = values[field] || [];
         for (const attachment of attachments) {
-          if (!attachment.originFileObj) continue;
+          if (!attachment.originFileObj || autoSavedUploadUidsRef.current.has(attachment.uid)) continue;
           const formData = new FormData(); formData.append("productId", product.id); formData.append("attachmentType", attachmentType); formData.append("file", attachment.originFileObj);
           await apiRequest("/api/upload", { method: "POST", body: formData });
+          autoSavedUploadUidsRef.current.add(attachment.uid);
         }
       }
       await loadProduction();
-      productForm.resetFields(); setNewProductOpen(false); setEditingProduct(null);
+      resetProductEditor();
       if (action === "draft") { setDraftSavedVersion((version) => version + 1); router.push("/products"); }
       appMessage.success(action === "draft" ? "草稿已保存，可在草稿箱继续编辑" : "选品已提交，等待管理员分配");
     } catch (error) { if (error instanceof Error && error.message) appMessage.error(error.message); }
+    finally { setProductActionLoading(false); }
   };
 
   const assign = async () => {
@@ -604,9 +781,9 @@ function ReviewSystemInner() {
 
       <ProductDrawer product={selectedProduct ? state.products.find((p) => p.id === selectedProduct.id) || selectedProduct : null} users={state.users} currentUser={currentUser} onClose={() => setSelectedProduct(null)} onEdit={(p) => { setSelectedProduct(null); openProductEditor(p); }} onReopen={reopenProductForEdit} onReview={(p) => { setSelectedProduct(null); startReview(p); }} onObjection={(p) => { setSelectedProduct(null); setObjectionProduct(p); }} />
 
-      <Modal title={editingProduct ? `继续编辑 · ${editingProduct.name}` : "新建选品"} open={newProductOpen} onCancel={() => { setNewProductOpen(false); setEditingProduct(null); productForm.resetFields(); }} width={980} footer={<div className="wizard-footer"><Button onClick={() => createProduct("draft")}>保存草稿</Button><span className="wizard-footer-spacer" />{productStep > 0 && <Button onClick={() => setProductStep((value) => value - 1)}>上一步</Button>}{productStep < 5 ? <Button type="primary" onClick={() => setProductStep((value) => value + 1)}>下一步</Button> : <Button type="primary" icon={<SendOutlined />} onClick={() => createProduct("submit")}>确认提交审核</Button>}</div>}>
+      <Modal title={editingProduct ? `继续编辑 · ${editingProduct.name}` : "新建选品"} open={newProductOpen} onCancel={() => void closeProductEditor()} closable={!productActionLoading} maskClosable={!productActionLoading} width={980} footer={<div className="wizard-footer"><DraftSaveIndicator status={draftSaveStatus} savedAt={draftSavedAt} error={draftSaveError} /><Button loading={productActionLoading} onClick={() => createProduct("draft")}>保存草稿并关闭</Button><span className="wizard-footer-spacer" />{productStep > 0 && <Button disabled={productActionLoading} onClick={() => setProductStep((value) => value - 1)}>上一步</Button>}{productStep < 5 ? <Button type="primary" disabled={productActionLoading} onClick={() => setProductStep((value) => value + 1)}>下一步</Button> : <Button type="primary" loading={productActionLoading} icon={<SendOutlined />} onClick={() => createProduct("submit")}>确认提交审核</Button>}</div>}>
         <Steps size="small" current={productStep} onChange={setProductStep} items={[{ title: "基本信息" }, { title: "产品分析" }, { title: "成本供应商" }, { title: "规格与利润" }, { title: "附件" }, { title: "预览提交" }]} />
-        <Form form={productForm} layout="vertical" className="modal-form product-wizard"><ProductWizardContent form={productForm} step={productStep} /></Form>
+        <Form form={productForm} layout="vertical" className="modal-form product-wizard" onValuesChange={scheduleDraftAutoSave}><ProductWizardContent form={productForm} step={productStep} /></Form>
       </Modal>
 
       <Modal title={reviewProduct ? `${editingReviewRoundId ? "修改审核结果" : "审核"} · ${reviewProduct.name}` : "提交审核"} open={!!reviewProduct} onCancel={() => { setReviewProduct(null); setEditingReviewRoundId(null); reviewForm.resetFields(); }} onOk={submitReview} okText={editingReviewRoundId ? "保存修改" : "确认提交"} width={620}>

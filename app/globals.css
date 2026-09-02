@@ -91,6 +91,8 @@ button, input { font: inherit; }
 .wizard-fields { margin-top: 18px; }
 .wizard-footer { display: flex; align-items: center; width: 100%; gap: 8px; }
 .wizard-footer-spacer { flex: 1; }
+.draft-save-status { display: inline-flex; align-items: center; min-width: 164px; white-space: nowrap; }
+.draft-save-status .ant-badge-status-text { color: #667085; font-size: 12px; }
 .analysis-grid { column-count: 2; column-gap: 18px; }
 .analysis-grid .ant-form-item { break-inside: avoid; }
 .calculation-panel { margin-top: 10px; padding: 18px; border: 1px solid #e4e9f4; border-radius: 10px; background: linear-gradient(135deg, #f7f9ff, #f6fbfa); }
