@@ -864,38 +864,94 @@ type PageContext = {
   draftSavedVersion: number;
 };
 
+function recentDateKeys(days: number) {
+  const anchor = new Date(`${formatChinaDate()}T12:00:00+08:00`);
+  return Array.from({ length: days }, (_, index) => formatChinaDate(new Date(anchor.getTime() - (days - 1 - index) * 86_400_000)));
+}
+
+function businessDateKey(value?: string) {
+  const direct = value?.match(/^(\d{4}-\d{2}-\d{2})/)?.[1];
+  if (direct) return direct;
+  const parsed = parseBusinessDate(value);
+  return parsed ? formatChinaDate(parsed) : "";
+}
+
+function completionDate(product: Product) {
+  return product.latestReviewTime || product.reviews.at(-1)?.updatedAt || product.reviews.at(-1)?.createdAt;
+}
+
+function countByRecentDay(products: Product[], days: number, dateOf: (product: Product) => string | undefined) {
+  const keys = recentDateKeys(days);
+  const counts = new Map(keys.map((key) => [key, 0]));
+  products.forEach((product) => {
+    const key = businessDateKey(dateOf(product));
+    if (counts.has(key)) counts.set(key, (counts.get(key) || 0) + 1);
+  });
+  return keys.map((key) => counts.get(key) || 0);
+}
+
 function DashboardPage(ctx: PageContext) {
   const { state, currentUser, setSelectedProduct, openProductEditor, setReviewProduct, setAssignProduct } = ctx;
-  const visible = currentUser.role === "operator" ? state.products.filter((p) => p.reviewerId === currentUser.id) : state.products;
-  const pending = visible.filter((p) => p.status === "pending_review").length;
+  const [trendDays, setTrendDays] = useState<7 | 30>(7);
+  const visible = currentUser.role === "operator"
+    ? state.products.filter((product) => product.reviewerId === currentUser.id || product.reviews.some((review) => review.reviewerId === currentUser.id))
+    : state.products;
+  const pendingReview = visible.filter((p) => p.status === "pending_review" && (currentUser.role !== "operator" || p.reviewerId === currentUser.id)).length;
   const approved = visible.filter((p) => p.status === "approved").length;
-  const pendingAssign = state.products.filter((p) => p.status === "pending_assign").length;
+  const pendingAssign = visible.filter((p) => p.status === "pending_assign").length;
   const finished = visible.filter((p) => ["approved", "rejected"].includes(p.status));
   const passRate = finished.length ? Math.round(finished.filter((p) => p.status === "approved").length / finished.length * 100) : 0;
-  const actionable = currentUser.role === "admin" ? state.products.filter((p) => p.status === "pending_assign") : currentUser.role === "operator" ? visible.filter((p) => p.status === "pending_review") : visible.filter((p) => p.submitterId === currentUser.id && p.status === "objection_pending");
+  const actionable = currentUser.role === "admin" ? state.products.filter((p) => p.status === "pending_assign") : currentUser.role === "operator" ? visible.filter((p) => p.status === "pending_review" && p.reviewerId === currentUser.id) : visible.filter((p) => p.submitterId === currentUser.id && p.status === "objection_pending");
+  const pendingMetric = currentUser.role === "admin" ? pendingAssign : currentUser.role === "operator" ? pendingReview : actionable.length;
+  const totalTrend = countByRecentDay(visible, 7, (product) => product.createdAt || product.submitTime);
+  const pendingTrend = countByRecentDay(actionable, 7, (product) => currentUser.role === "developer" ? product.objections.at(-1)?.createdAt || product.submitTime : product.assignTime || product.submitTime);
+  const approvedProducts = visible.filter((product) => product.status === "approved");
+  const approvedTrend = countByRecentDay(approvedProducts, 7, completionDate);
+  const finishedKeys = recentDateKeys(7);
+  const passRateTrend = finishedKeys.map((key) => {
+    const completedOnDay = finished.filter((product) => businessDateKey(completionDate(product)) === key);
+    return completedOnDay.length ? Math.round(completedOnDay.filter((product) => product.status === "approved").length / completedOnDay.length * 100) : 0;
+  });
+  const recentNew = totalTrend.reduce((sum, value) => sum + value, 0);
+  const recentApproved = approvedTrend.reduce((sum, value) => sum + value, 0);
+  const processing = visible.filter((product) => ["pending_assign", "pending_review", "objection_pending"].includes(product.status)).length;
+  const supplement = visible.filter((product) => ["draft", "returned", "redevelop"].includes(product.status)).length;
+  const rejected = visible.filter((product) => product.status === "rejected").length;
+  const totalForDistribution = visible.length;
+  const approvedEnd = totalForDistribution ? approved / totalForDistribution * 360 : 0;
+  const processingEnd = totalForDistribution ? approvedEnd + processing / totalForDistribution * 360 : 0;
+  const supplementEnd = totalForDistribution ? processingEnd + supplement / totalForDistribution * 360 : 0;
+  const donutBackground = totalForDistribution
+    ? `conic-gradient(#12a47d 0deg ${approvedEnd}deg, #5373db ${approvedEnd}deg ${processingEnd}deg, #f2a43a ${processingEnd}deg ${supplementEnd}deg, #e45c67 ${supplementEnd}deg 360deg)`
+    : "#eef1f6";
+  const welcomeText = currentUser.role === "admin"
+    ? `当前有 ${pendingAssign} 项选品等待分配，另有 ${pendingReview} 项正在审核。`
+    : currentUser.role === "operator"
+      ? `你有 ${pendingReview} 项选品需要审核，历史共参与 ${visible.length} 项选品。`
+      : `团队共有 ${visible.length} 项选品，你有 ${actionable.length} 项异议待跟进。`;
 
   return (
     <>
       <div className="welcome-banner">
-        <div><Text className="eyebrow">{formatChinaLongDate()}</Text><Title level={2}>{currentUser.name}，欢迎回来</Title><Paragraph>{currentUser.role === "admin" ? "今日有新的选品等待分配，团队审核进度尽在掌握。" : currentUser.role === "operator" ? `你有 ${pending} 项选品需要处理，优先关注异议复审。` : "查看团队全部选品进度，并跟进自己提交的异议与开发数据。"}</Paragraph></div>
+        <div><Text className="eyebrow">{formatChinaLongDate()}</Text><Title level={2}>{currentUser.name}，欢迎回来</Title><Paragraph>{welcomeText}</Paragraph></div>
         {currentUser.role !== "operator" && <Button type="primary" size="large" icon={<PlusOutlined />} onClick={() => openProductEditor()}>提交新选品</Button>}
       </div>
       <Row gutter={[16, 16]} className="metric-row">
-        <Col span={6}><MetricCard title="选品总数" value={visible.length} helper="较上周 +12%" icon={<ProductOutlined />} color="#3b5ccc" trend={[6, 8, 7, 11, 9, 12, 14]} /></Col>
-        <Col span={6}><MetricCard title={currentUser.role === "admin" ? "待分配" : "待处理"} value={currentUser.role === "admin" ? pendingAssign : pending} helper="需要及时处理" icon={<ClockCircleOutlined />} color="#d89614" trend={[4, 3, 5, 4, 6, 3, 2]} /></Col>
-        <Col span={6}><MetricCard title="本期通过" value={approved} helper="审核质量稳定" icon={<CheckCircleOutlined />} color="#12a47d" trend={[2, 4, 3, 6, 5, 8, 9]} /></Col>
-        <Col span={6}><MetricCard title="审核通过率" value={`${passRate}%`} helper="目标值 65%" icon={<BarChartOutlined />} color="#7856d8" trend={[52, 55, 58, 57, 62, 64, passRate]} /></Col>
+        <Col span={6}><MetricCard title="选品总数" value={visible.length} helper={`近 7 日新增 ${recentNew} 项`} icon={<ProductOutlined />} color="#3b5ccc" trend={totalTrend} /></Col>
+        <Col span={6}><MetricCard title={currentUser.role === "admin" ? "待分配" : currentUser.role === "operator" ? "我的待审核" : "待跟进异议"} value={pendingMetric} helper={pendingMetric ? `当前有 ${pendingMetric} 项需要处理` : "当前没有待处理事项"} icon={<ClockCircleOutlined />} color="#d89614" trend={pendingTrend} /></Col>
+        <Col span={6}><MetricCard title="已通过" value={approved} helper={`近 7 日通过 ${recentApproved} 项`} icon={<CheckCircleOutlined />} color="#12a47d" trend={approvedTrend} /></Col>
+        <Col span={6}><MetricCard title="审核通过率" value={`${passRate}%`} helper={finished.length ? `基于 ${finished.length} 项已完成选品` : "暂无已完成审核"} icon={<BarChartOutlined />} color="#7856d8" trend={passRateTrend} /></Col>
       </Row>
       <Row gutter={[16, 16]}>
         <Col span={16}>
-          <Card title="近 7 日选品趋势" extra={<Segmented size="small" options={["近 7 日", "近 30 日"]} />}>
-            <TrendChart />
+          <Card title={`近 ${trendDays} 日选品趋势`} extra={<Segmented size="small" value={trendDays} onChange={(value) => setTrendDays(value as 7 | 30)} options={[{ label: "近 7 日", value: 7 }, { label: "近 30 日", value: 30 }]} />}>
+            <TrendChart products={visible} days={trendDays} />
           </Card>
         </Col>
         <Col span={8}>
           <Card title="审核状态分布" className="distribution-card">
-            <div className="donut" style={{ "--approved": `${Math.max(passRate, 30) * 3.6}deg` } as React.CSSProperties}><div><strong>{visible.length}</strong><span>全部选品</span></div></div>
-            <div className="legend-grid"><span><i className="dot green" />已通过 <b>{approved}</b></span><span><i className="dot blue" />审核中 <b>{pending}</b></span><span><i className="dot orange" />待补充 <b>{visible.filter((p) => ["returned", "redevelop"].includes(p.status)).length}</b></span><span><i className="dot red" />未通过 <b>{visible.filter((p) => p.status === "rejected").length}</b></span></div>
+            <div className="donut" style={{ background: donutBackground }}><div><strong>{visible.length}</strong><span>全部选品</span></div></div>
+            <div className="legend-grid"><span><i className="dot green" />已通过 <b>{approved}</b></span><span><i className="dot blue" />处理中 <b>{processing}</b></span><span><i className="dot orange" />草稿/待补充 <b>{supplement}</b></span><span><i className="dot red" />未通过 <b>{rejected}</b></span></div>
           </Card>
         </Col>
         <Col span={24}>
@@ -918,25 +974,26 @@ function parseBusinessDate(value?: string) {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-function TrendChart({ products, monthly = false }: { products?: Product[]; monthly?: boolean } = {}) {
-  let submission = [5, 8, 6, 11, 9, 14, 12];
-  let complete = [3, 4, 7, 6, 8, 9, 11];
-  let labels = ["7/26", "7/27", "7/28", "7/29", "7/30", "7/31", "8/1"];
-  let keys = labels;
-  if (monthly && products) {
+function TrendChart({ products, monthly = false, days = 7 }: { products: Product[]; monthly?: boolean; days?: 7 | 30 }) {
+  let keys: string[];
+  let labels: string[];
+  if (monthly) {
     const anchor = new Date();
     const periods = Array.from({ length: 6 }, (_, index) => new Date(anchor.getFullYear(), anchor.getMonth() - 5 + index, 1));
     keys = periods.map((date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`);
     labels = periods.map((date) => `${date.getMonth() + 1}月`);
-    const dateKey = (value?: string) => { const date = parseBusinessDate(value); return date ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}` : ""; };
-    submission = keys.map((key) => products.filter((product) => product.status !== "draft" && dateKey(product.submitTime) === key).length);
-    complete = keys.map((key) => products.filter((product) => ["approved", "rejected"].includes(product.status) && dateKey(product.latestReviewTime || product.reviews.at(-1)?.createdAt) === key).length);
+  } else {
+    keys = recentDateKeys(days);
+    labels = keys.map((key) => `${Number(key.slice(5, 7))}/${Number(key.slice(8, 10))}`);
   }
+  const periodKey = (value?: string) => monthly ? businessDateKey(value).slice(0, 7) : businessDateKey(value);
+  const submission = keys.map((key) => products.filter((product) => product.status !== "draft" && periodKey(product.submitTime) === key).length);
+  const complete = keys.map((key) => products.filter((product) => ["approved", "rejected"].includes(product.status) && periodKey(completionDate(product)) === key).length);
   const max = Math.max(...submission, ...complete, 1);
   return (
-    <div className="bar-chart">
+    <div className={`bar-chart${!monthly && days === 30 ? " dense" : ""}`}>
       <div className="chart-legend"><span><i className="dot blue" />提交量</span><span><i className="dot teal" />完成量</span></div>
-      <div className="bars">{labels.map((label, index) => <div className="bar-group" key={keys[index]}><div className="bar-stack"><Tooltip title={`${label}提交 ${submission[index]}`}><i className="bar submit" style={{ height: `${submission[index] / max * 150}px` }} /></Tooltip><Tooltip title={`${label}完成 ${complete[index]}`}><i className="bar complete" style={{ height: `${complete[index] / max * 150}px` }} /></Tooltip></div><span>{label}</span></div>)}</div>
+      <div className="bars">{labels.map((label, index) => <div className="bar-group" key={keys[index]}><div className="bar-stack"><Tooltip title={`${label} 提交 ${submission[index]}`}><i className="bar submit" style={{ height: `${submission[index] / max * 150}px` }} /></Tooltip><Tooltip title={`${label} 完成 ${complete[index]}`}><i className="bar complete" style={{ height: `${complete[index] / max * 150}px` }} /></Tooltip></div><span>{!monthly && days === 30 && index % 5 !== 0 && index !== labels.length - 1 ? "" : label}</span></div>)}</div>
     </div>
   );
 }

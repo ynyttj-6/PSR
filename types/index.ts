@@ -122,6 +122,7 @@ export interface Product {
   reviewerId?: string;
   status: ProductStatus;
   revision?: number;
+  createdAt?: string;
   submitTime: string;
   assignTime?: string;
   latestReviewTime?: string;

@@ -4,7 +4,6 @@ import { handleApiError, ok } from "@/lib/api/response";
 import { productInclude, serializeProduct, serializeUser } from "@/lib/api/serialize";
 import { formatChinaDateTime } from "@/lib/time";
 
-const INITIAL_PRODUCT_LIMIT = 100;
 const INITIAL_NOTICE_LIMIT = 12;
 
 export async function GET() {
@@ -15,7 +14,7 @@ export async function GET() {
       ? { OR: [{ reviewerId: currentUser.id }, { reviews: { some: { reviewerId: currentUser.id } } }] }
       : {};
     const [products, notices, totalProducts, allUsers] = await Promise.all([
-      db.product.findMany({ where, include: productInclude, orderBy: { submitTime: "desc" }, take: INITIAL_PRODUCT_LIMIT }),
+      db.product.findMany({ where, include: productInclude, orderBy: { submitTime: "desc" } }),
       db.notificationLog.findMany({ where: currentUser.role === "admin" ? {} : { recipientId: currentUser.id }, include: { recipient: true }, orderBy: { createdAt: "desc" }, take: INITIAL_NOTICE_LIMIT }),
       db.product.count({ where }),
       db.user.findMany({ orderBy: [{ isActive: "desc" }, { name: "asc" }] }),
@@ -38,7 +37,7 @@ export async function GET() {
       }),
       products: products.map(serializeProduct),
       notices: notices.map((item) => ({ id: item.id, target: item.recipient?.name || "系统", event: item.event, content: item.content, time: formatChinaDateTime(item.createdAt), status: item.status, success: item.status === "success" })),
-      meta: { totalProducts, loadedProducts: products.length, productLimit: INITIAL_PRODUCT_LIMIT },
+      meta: { totalProducts, loadedProducts: products.length },
     });
   } catch (error) { return handleApiError(error); }
 }

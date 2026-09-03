@@ -77,6 +77,7 @@ export function serializeProduct(product: ProductRecord) {
     reviewerId: product.reviewerId || undefined,
     status: product.status,
     revision: product.revision,
+    createdAt: dateTime(product.createdAt),
     submitTime: dateTime(product.submitTime)!,
     assignTime: dateTime(product.assignTime),
     latestReviewTime: dateTime(product.latestReviewTime),

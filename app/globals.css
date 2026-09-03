@@ -44,7 +44,7 @@ button, input { font: inherit; }
 .small-text { font-size: 11px !important; }
 .distribution-card, .distribution-card .ant-card-body { height: 100%; }
 .distribution-card .ant-card-body { display: grid; grid-template-columns: 1fr 1.3fr; align-items: center; gap: 14px; }
-.donut { width: 134px; height: 134px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(#12a47d 0 var(--approved), #5373db var(--approved) calc(var(--approved) + 70deg), #f2a43a calc(var(--approved) + 70deg) calc(var(--approved) + 120deg), #e45c67 calc(var(--approved) + 120deg)); position: relative; }
+.donut { width: 134px; height: 134px; border-radius: 50%; display: grid; place-items: center; background: #eef1f6; position: relative; }
 .donut::before { content: ""; position: absolute; width: 91px; height: 91px; background: #fff; border-radius: 50%; }
 .donut > div { z-index: 2; text-align: center; display: flex; flex-direction: column; }
 .donut strong { font-size: 25px; line-height: 1.1; }
@@ -61,6 +61,10 @@ button, input { font: inherit; }
 .bar-group { flex: 1; height: 174px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; color: #8992a4; font-size: 10px; }
 .bar-stack { height: 150px; display: flex; align-items: flex-end; gap: 4px; }
 .bar { width: 13px; min-height: 3px; border-radius: 4px 4px 1px 1px; transition: height .3s ease; }
+.bar-chart.dense .bars { padding-left: 8px; padding-right: 8px; }
+.bar-chart.dense .bar-stack { gap: 2px; }
+.bar-chart.dense .bar { width: 5px; }
+.bar-chart.dense .bar-group { font-size: 9px; }
 .bar.submit { background: linear-gradient(180deg, #6584eb, #4666d0); }.bar.complete { background: linear-gradient(180deg, #59d0c9, #26aaa4); }
 .table-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
 .product-cell { border: 0; background: transparent; display: flex; gap: 11px; align-items: center; text-align: left; padding: 0; cursor: pointer; color: inherit; }
