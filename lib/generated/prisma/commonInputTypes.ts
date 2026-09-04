@@ -320,6 +320,53 @@ export type EnumDecisionWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumDecisionFilter<$PrismaModel>
 }
 
+export type EnumDevelopmentStageFilter<$PrismaModel = never> = {
+  equals?: $Enums.DevelopmentStage | Prisma.EnumDevelopmentStageFieldRefInput<$PrismaModel>
+  in?: $Enums.DevelopmentStage[]
+  notIn?: $Enums.DevelopmentStage[]
+  not?: Prisma.NestedEnumDevelopmentStageFilter<$PrismaModel> | $Enums.DevelopmentStage
+}
+
+export type EnumDevelopmentStageNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.DevelopmentStage | Prisma.EnumDevelopmentStageFieldRefInput<$PrismaModel> | null
+  in?: $Enums.DevelopmentStage[] | null
+  notIn?: $Enums.DevelopmentStage[] | null
+  not?: Prisma.NestedEnumDevelopmentStageNullableFilter<$PrismaModel> | $Enums.DevelopmentStage | null
+}
+
+export type BoolNullableFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedBoolNullableFilter<$PrismaModel> | boolean | null
+}
+
+export type EnumDevelopmentStageWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DevelopmentStage | Prisma.EnumDevelopmentStageFieldRefInput<$PrismaModel>
+  in?: $Enums.DevelopmentStage[]
+  notIn?: $Enums.DevelopmentStage[]
+  not?: Prisma.NestedEnumDevelopmentStageWithAggregatesFilter<$PrismaModel> | $Enums.DevelopmentStage
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDevelopmentStageFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDevelopmentStageFilter<$PrismaModel>
+}
+
+export type EnumDevelopmentStageNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DevelopmentStage | Prisma.EnumDevelopmentStageFieldRefInput<$PrismaModel> | null
+  in?: $Enums.DevelopmentStage[] | null
+  notIn?: $Enums.DevelopmentStage[] | null
+  not?: Prisma.NestedEnumDevelopmentStageNullableWithAggregatesFilter<$PrismaModel> | $Enums.DevelopmentStage | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDevelopmentStageNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDevelopmentStageNullableFilter<$PrismaModel>
+}
+
+export type BoolNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedBoolNullableWithAggregatesFilter<$PrismaModel> | boolean | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedBoolNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedBoolNullableFilter<$PrismaModel>
+}
+
 export type EnumAttachmentTypeFilter<$PrismaModel = never> = {
   equals?: $Enums.AttachmentType | Prisma.EnumAttachmentTypeFieldRefInput<$PrismaModel>
   in?: $Enums.AttachmentType[]
@@ -699,6 +746,53 @@ export type NestedEnumDecisionWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumDecisionFilter<$PrismaModel>
   _max?: Prisma.NestedEnumDecisionFilter<$PrismaModel>
+}
+
+export type NestedEnumDevelopmentStageFilter<$PrismaModel = never> = {
+  equals?: $Enums.DevelopmentStage | Prisma.EnumDevelopmentStageFieldRefInput<$PrismaModel>
+  in?: $Enums.DevelopmentStage[]
+  notIn?: $Enums.DevelopmentStage[]
+  not?: Prisma.NestedEnumDevelopmentStageFilter<$PrismaModel> | $Enums.DevelopmentStage
+}
+
+export type NestedEnumDevelopmentStageNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.DevelopmentStage | Prisma.EnumDevelopmentStageFieldRefInput<$PrismaModel> | null
+  in?: $Enums.DevelopmentStage[] | null
+  notIn?: $Enums.DevelopmentStage[] | null
+  not?: Prisma.NestedEnumDevelopmentStageNullableFilter<$PrismaModel> | $Enums.DevelopmentStage | null
+}
+
+export type NestedBoolNullableFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedBoolNullableFilter<$PrismaModel> | boolean | null
+}
+
+export type NestedEnumDevelopmentStageWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DevelopmentStage | Prisma.EnumDevelopmentStageFieldRefInput<$PrismaModel>
+  in?: $Enums.DevelopmentStage[]
+  notIn?: $Enums.DevelopmentStage[]
+  not?: Prisma.NestedEnumDevelopmentStageWithAggregatesFilter<$PrismaModel> | $Enums.DevelopmentStage
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDevelopmentStageFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDevelopmentStageFilter<$PrismaModel>
+}
+
+export type NestedEnumDevelopmentStageNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DevelopmentStage | Prisma.EnumDevelopmentStageFieldRefInput<$PrismaModel> | null
+  in?: $Enums.DevelopmentStage[] | null
+  notIn?: $Enums.DevelopmentStage[] | null
+  not?: Prisma.NestedEnumDevelopmentStageNullableWithAggregatesFilter<$PrismaModel> | $Enums.DevelopmentStage | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDevelopmentStageNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDevelopmentStageNullableFilter<$PrismaModel>
+}
+
+export type NestedBoolNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedBoolNullableWithAggregatesFilter<$PrismaModel> | boolean | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedBoolNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedBoolNullableFilter<$PrismaModel>
 }
 
 export type NestedEnumAttachmentTypeFilter<$PrismaModel = never> = {

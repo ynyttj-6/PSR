@@ -36,6 +36,25 @@ enum AttachmentType {
   competitor_screenshot
   data_screenshot
   supplier_info
+  design_mockup
+  sample_photo
+  purchase_order
+  shipment_proof
+  listing_photo
+}
+
+enum DevelopmentStage {
+  PENDING
+  QUOTING
+  DESIGNING
+  SAMPLING
+  PURCHASING
+  INBOUND
+  READY_TO_SHIP
+  IN_TRANSIT
+  LISTED
+  ON_HOLD
+  DROPPED
 }
 
 model User {
@@ -58,6 +77,8 @@ model User {
   uploads            Attachment[]
   notifications      NotificationLog[]
   sessions           Session[]
+  developmentAssignments DevelopmentTrack[]      @relation("DevelopmentAssignee")
+  developmentEvents      DevelopmentTrackEvent[]
 
   @@map("users")
 }
@@ -136,6 +157,7 @@ model Product {
   objections                Objection[]
   attachments               Attachment[]
   auditLogs                 AuditLog[]
+  developmentTracks         DevelopmentTrack[]
 
   @@index([status])
   @@index([submitterId])
@@ -184,6 +206,73 @@ model Objection {
   attachments  Attachment[]
 
   @@map("objections")
+}
+
+model DevelopmentTrack {
+  id                       String           @id @default(uuid())
+  productId                String           @map("product_id")
+  revision                 Int
+  stage                    DevelopmentStage @default(PENDING)
+  resumeStage              DevelopmentStage? @map("resume_stage")
+  assigneeId               String?          @map("assignee_id")
+  instruction              String?
+  referenceAsin            String?          @map("reference_asin")
+  targetPrice              Decimal?         @map("target_price")
+  styleRequirement         String?          @map("style_requirement")
+  targetQuantity           Int?             @map("target_quantity")
+  sampleConclusion         String?          @map("sample_conclusion")
+  complianceConclusion     String?          @map("compliance_conclusion")
+  orderNumber              String?          @map("order_number")
+  purchaseDate             DateTime?        @map("purchase_date")
+  expectedDeliveryDate     DateTime?         @map("expected_delivery_date")
+  productionNote           String?          @map("production_note")
+  receivedQuantity         Int?             @map("received_quantity")
+  qualityInspectionResult  String?          @map("quality_inspection_result")
+  shippingMethod           String?          @map("shipping_method")
+  freightForwarder         String?          @map("freight_forwarder")
+  trackingNumber           String?          @map("tracking_number")
+  estimatedWarehouseDate   DateTime?         @map("estimated_warehouse_date")
+  asin                     String?
+  listingUrl               String?          @map("listing_url")
+  actualLaunchDate         DateTime?         @map("actual_launch_date")
+  actualFirstBatchQty      Int?              @map("actual_first_batch_qty")
+  kpiMonthlySalesGoal      Int?              @map("kpi_monthly_sales_goal")
+  kpiReviewDate            DateTime?         @map("kpi_review_date")
+  latestSalesQty           Int?              @map("latest_sales_qty")
+  kpiPassed                Boolean?          @map("kpi_passed")
+  holdReason               String?           @map("hold_reason")
+  droppedReasonCategory    String?           @map("dropped_reason_category")
+  droppedReason            String?           @map("dropped_reason")
+  stageEnteredAt           DateTime           @default(now()) @map("stage_entered_at")
+  startedAt                DateTime           @default(now()) @map("started_at")
+  listedAt                 DateTime?          @map("listed_at")
+  frozenAt                 DateTime?          @map("frozen_at")
+  createdAt                DateTime           @default(now()) @map("created_at")
+  updatedAt                DateTime           @updatedAt @map("updated_at")
+  product                  Product            @relation(fields: [productId], references: [id], onDelete: Cascade)
+  assignee                 User?              @relation("DevelopmentAssignee", fields: [assigneeId], references: [id])
+  events                   DevelopmentTrackEvent[]
+
+  @@unique([productId, revision])
+  @@index([stage])
+  @@index([assigneeId])
+  @@index([frozenAt])
+  @@map("development_tracks")
+}
+
+model DevelopmentTrackEvent {
+  id         String           @id @default(uuid())
+  trackId    String           @map("track_id")
+  fromStage  DevelopmentStage? @map("from_stage")
+  toStage    DevelopmentStage  @map("to_stage")
+  note       String?
+  operatorId String           @map("operator_id")
+  createdAt  DateTime         @default(now()) @map("created_at")
+  track      DevelopmentTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  operator   User             @relation(fields: [operatorId], references: [id])
+
+  @@index([trackId, createdAt])
+  @@map("development_track_events")
 }
 
 model Attachment {

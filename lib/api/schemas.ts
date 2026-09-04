@@ -107,3 +107,40 @@ export const changePasswordSchema = z.object({
   newPassword: z.string().min(12, "密码至少 12 位").max(72, "密码最多 72 位"),
 });
 export const importSchema = z.object({ rows: z.array(z.record(z.string(), z.unknown())).min(1).max(500) });
+
+const optionalDevelopmentText = (max = 5000) => z.string().trim().max(max).optional();
+const optionalDevelopmentInteger = z.number().int().nonnegative().max(100000000).optional();
+export const developmentUpdateSchema = z.object({
+  stage: z.enum(["PENDING", "QUOTING", "DESIGNING", "SAMPLING", "PURCHASING", "INBOUND", "READY_TO_SHIP", "IN_TRANSIT", "LISTED", "ON_HOLD", "DROPPED"]).optional(),
+  note: optionalDevelopmentText(2000),
+  confirm: z.boolean().optional(),
+  assigneeId: z.uuid().nullable().optional(),
+  instruction: optionalDevelopmentText(),
+  referenceAsin: optionalDevelopmentText(20),
+  targetPrice: z.number().positive().max(1000000).nullable().optional(),
+  styleRequirement: optionalDevelopmentText(),
+  targetQuantity: optionalDevelopmentInteger.nullable().optional(),
+  sampleConclusion: optionalDevelopmentText(),
+  complianceConclusion: optionalDevelopmentText(),
+  orderNumber: optionalDevelopmentText(200),
+  purchaseDate: z.string().date().nullable().optional(),
+  expectedDeliveryDate: z.string().date().nullable().optional(),
+  productionNote: optionalDevelopmentText(),
+  receivedQuantity: optionalDevelopmentInteger.nullable().optional(),
+  qualityInspectionResult: optionalDevelopmentText(),
+  shippingMethod: optionalDevelopmentText(200),
+  freightForwarder: optionalDevelopmentText(200),
+  trackingNumber: optionalDevelopmentText(300),
+  estimatedWarehouseDate: z.string().date().nullable().optional(),
+  asin: optionalDevelopmentText(20),
+  listingUrl: z.url().max(2000).or(z.literal("")).nullable().optional(),
+  actualLaunchDate: z.string().date().nullable().optional(),
+  actualFirstBatchQty: optionalDevelopmentInteger.nullable().optional(),
+  kpiMonthlySalesGoal: optionalDevelopmentInteger.nullable().optional(),
+  kpiReviewDate: z.string().date().nullable().optional(),
+  latestSalesQty: optionalDevelopmentInteger.nullable().optional(),
+  kpiPassed: z.boolean().nullable().optional(),
+  holdReason: optionalDevelopmentText(2000),
+  droppedReasonCategory: z.enum(["侵权风险", "时效原因", "价格利润", "厂家无货", "销量未达标", "质量合规", "其他"]).nullable().optional(),
+  droppedReason: optionalDevelopmentText(2000),
+});

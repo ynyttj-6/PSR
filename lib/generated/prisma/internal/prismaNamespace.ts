@@ -401,6 +401,8 @@ export const ModelName = {
   Product: 'Product',
   ReviewRound: 'ReviewRound',
   Objection: 'Objection',
+  DevelopmentTrack: 'DevelopmentTrack',
+  DevelopmentTrackEvent: 'DevelopmentTrackEvent',
   Attachment: 'Attachment',
   AuditLog: 'AuditLog',
   NotificationLog: 'NotificationLog',
@@ -423,7 +425,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "product" | "reviewRound" | "objection" | "attachment" | "auditLog" | "notificationLog" | "loginRateLimit" | "session" | "systemSetting" | "fileCleanupTask"
+    modelProps: "user" | "product" | "reviewRound" | "objection" | "developmentTrack" | "developmentTrackEvent" | "attachment" | "auditLog" | "notificationLog" | "loginRateLimit" | "session" | "systemSetting" | "fileCleanupTask"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -720,6 +722,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.ObjectionCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.ObjectionCountAggregateOutputType> | number
+        }
+      }
+    }
+    DevelopmentTrack: {
+      payload: Prisma.$DevelopmentTrackPayload<ExtArgs>
+      fields: Prisma.DevelopmentTrackFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DevelopmentTrackFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DevelopmentTrackFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackPayload>
+        }
+        findFirst: {
+          args: Prisma.DevelopmentTrackFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DevelopmentTrackFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackPayload>
+        }
+        findMany: {
+          args: Prisma.DevelopmentTrackFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackPayload>[]
+        }
+        create: {
+          args: Prisma.DevelopmentTrackCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackPayload>
+        }
+        createMany: {
+          args: Prisma.DevelopmentTrackCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DevelopmentTrackCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackPayload>[]
+        }
+        delete: {
+          args: Prisma.DevelopmentTrackDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackPayload>
+        }
+        update: {
+          args: Prisma.DevelopmentTrackUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackPayload>
+        }
+        deleteMany: {
+          args: Prisma.DevelopmentTrackDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DevelopmentTrackUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DevelopmentTrackUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackPayload>[]
+        }
+        upsert: {
+          args: Prisma.DevelopmentTrackUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackPayload>
+        }
+        aggregate: {
+          args: Prisma.DevelopmentTrackAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDevelopmentTrack>
+        }
+        groupBy: {
+          args: Prisma.DevelopmentTrackGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DevelopmentTrackGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DevelopmentTrackCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DevelopmentTrackCountAggregateOutputType> | number
+        }
+      }
+    }
+    DevelopmentTrackEvent: {
+      payload: Prisma.$DevelopmentTrackEventPayload<ExtArgs>
+      fields: Prisma.DevelopmentTrackEventFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DevelopmentTrackEventFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackEventPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DevelopmentTrackEventFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackEventPayload>
+        }
+        findFirst: {
+          args: Prisma.DevelopmentTrackEventFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackEventPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DevelopmentTrackEventFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackEventPayload>
+        }
+        findMany: {
+          args: Prisma.DevelopmentTrackEventFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackEventPayload>[]
+        }
+        create: {
+          args: Prisma.DevelopmentTrackEventCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackEventPayload>
+        }
+        createMany: {
+          args: Prisma.DevelopmentTrackEventCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DevelopmentTrackEventCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackEventPayload>[]
+        }
+        delete: {
+          args: Prisma.DevelopmentTrackEventDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackEventPayload>
+        }
+        update: {
+          args: Prisma.DevelopmentTrackEventUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackEventPayload>
+        }
+        deleteMany: {
+          args: Prisma.DevelopmentTrackEventDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DevelopmentTrackEventUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DevelopmentTrackEventUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackEventPayload>[]
+        }
+        upsert: {
+          args: Prisma.DevelopmentTrackEventUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DevelopmentTrackEventPayload>
+        }
+        aggregate: {
+          args: Prisma.DevelopmentTrackEventAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDevelopmentTrackEvent>
+        }
+        groupBy: {
+          args: Prisma.DevelopmentTrackEventGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DevelopmentTrackEventGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DevelopmentTrackEventCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DevelopmentTrackEventCountAggregateOutputType> | number
         }
       }
     }
@@ -1401,6 +1551,65 @@ export const ObjectionScalarFieldEnum = {
 export type ObjectionScalarFieldEnum = (typeof ObjectionScalarFieldEnum)[keyof typeof ObjectionScalarFieldEnum]
 
 
+export const DevelopmentTrackScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  revision: 'revision',
+  stage: 'stage',
+  resumeStage: 'resumeStage',
+  assigneeId: 'assigneeId',
+  instruction: 'instruction',
+  referenceAsin: 'referenceAsin',
+  targetPrice: 'targetPrice',
+  styleRequirement: 'styleRequirement',
+  targetQuantity: 'targetQuantity',
+  sampleConclusion: 'sampleConclusion',
+  complianceConclusion: 'complianceConclusion',
+  orderNumber: 'orderNumber',
+  purchaseDate: 'purchaseDate',
+  expectedDeliveryDate: 'expectedDeliveryDate',
+  productionNote: 'productionNote',
+  receivedQuantity: 'receivedQuantity',
+  qualityInspectionResult: 'qualityInspectionResult',
+  shippingMethod: 'shippingMethod',
+  freightForwarder: 'freightForwarder',
+  trackingNumber: 'trackingNumber',
+  estimatedWarehouseDate: 'estimatedWarehouseDate',
+  asin: 'asin',
+  listingUrl: 'listingUrl',
+  actualLaunchDate: 'actualLaunchDate',
+  actualFirstBatchQty: 'actualFirstBatchQty',
+  kpiMonthlySalesGoal: 'kpiMonthlySalesGoal',
+  kpiReviewDate: 'kpiReviewDate',
+  latestSalesQty: 'latestSalesQty',
+  kpiPassed: 'kpiPassed',
+  holdReason: 'holdReason',
+  droppedReasonCategory: 'droppedReasonCategory',
+  droppedReason: 'droppedReason',
+  stageEnteredAt: 'stageEnteredAt',
+  startedAt: 'startedAt',
+  listedAt: 'listedAt',
+  frozenAt: 'frozenAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DevelopmentTrackScalarFieldEnum = (typeof DevelopmentTrackScalarFieldEnum)[keyof typeof DevelopmentTrackScalarFieldEnum]
+
+
+export const DevelopmentTrackEventScalarFieldEnum = {
+  id: 'id',
+  trackId: 'trackId',
+  fromStage: 'fromStage',
+  toStage: 'toStage',
+  note: 'note',
+  operatorId: 'operatorId',
+  createdAt: 'createdAt'
+} as const
+
+export type DevelopmentTrackEventScalarFieldEnum = (typeof DevelopmentTrackEventScalarFieldEnum)[keyof typeof DevelopmentTrackEventScalarFieldEnum]
+
+
 export const AttachmentScalarFieldEnum = {
   id: 'id',
   productId: 'productId',
@@ -1540,7 +1749,7 @@ export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
  * Reference to a field of type 'String'
  */
 export type StringFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'String'>
-    
+
 
 
 /**
@@ -1590,6 +1799,13 @@ export type EnumDecisionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
  */
 export type EnumProductStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProductStatus'>
     
+
+
+/**
+ * Reference to a field of type 'DevelopmentStage'
+ */
+export type EnumDevelopmentStageFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DevelopmentStage'>
+
 
 
 /**
@@ -1774,6 +1990,8 @@ export type GlobalOmitConfig = {
   product?: Prisma.ProductOmit
   reviewRound?: Prisma.ReviewRoundOmit
   objection?: Prisma.ObjectionOmit
+  developmentTrack?: Prisma.DevelopmentTrackOmit
+  developmentTrackEvent?: Prisma.DevelopmentTrackEventOmit
   attachment?: Prisma.AttachmentOmit
   auditLog?: Prisma.AuditLogOmit
   notificationLog?: Prisma.NotificationLogOmit
@@ -1843,4 +2061,3 @@ export type PrismaAction =
  * `PrismaClient` proxy available in interactive transactions.
  */
 export type TransactionClient = Omit<DefaultPrismaClient, runtime.ITXClientDenyList>
-

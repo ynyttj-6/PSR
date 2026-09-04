@@ -1,10 +1,12 @@
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { formatChinaDate, formatChinaDateTime } from "@/lib/time";
+import { developmentTrackInclude, serializeDevelopmentTrack } from "@/lib/development";
 
 export const productInclude = {
   attachments: { orderBy: { createdAt: "asc" as const } },
   reviews: { orderBy: { roundNumber: "asc" as const } },
   objections: { orderBy: { createdAt: "asc" as const } },
+  developmentTracks: { include: developmentTrackInclude, orderBy: { revision: "asc" as const } },
 } satisfies Prisma.ProductInclude;
 
 type ProductRecord = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
@@ -84,6 +86,7 @@ export function serializeProduct(product: ProductRecord) {
     attachments: product.attachments.map((item) => ({ id: item.id, name: item.fileName, size: item.fileSize, type: item.fileType, path: item.filePath, attachmentType: item.attachmentType, roundId: item.roundId || undefined, objectionId: item.objectionId || undefined })),
     reviews: product.reviews.map((item) => ({ id: item.id, round: item.roundNumber, reviewerId: item.reviewerId, decision: item.decision, comment: item.comment, launchDate: date(item.launchDate), firstBatchQuantity: item.firstBatchQuantity ?? undefined, marketAnalysis: item.marketAnalysis || undefined, competitivenessAnalysis: item.competitivenessAnalysis || undefined, alternativeSuggestions: item.alternativeSuggestions || undefined, improvementSuggestions: item.improvementSuggestions || undefined, createdAt: dateTime(item.createdAt)!, updatedAt: dateTime(item.updatedAt), editCount: item.editCount })),
     objections: product.objections.map((item) => ({ id: item.id, roundId: item.roundId, submitterId: item.submitterId, hasObjection: item.hasObjection, content: item.content, createdAt: dateTime(item.createdAt)! })),
+    developmentTracks: product.developmentTracks.map(serializeDevelopmentTrack),
   };
 }
 

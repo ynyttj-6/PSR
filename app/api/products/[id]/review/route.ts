@@ -5,6 +5,7 @@ import { ApiError, handleApiError, ok } from "@/lib/api/response";
 import { productInclude, serializeProduct } from "@/lib/api/serialize";
 import { notifyUser } from "@/lib/feishu/notify";
 import { canRotateAfterRejection, selectNextOperator } from "@/lib/review-rotation";
+import { createDevelopmentTrackForApprovedProduct } from "@/lib/development";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -35,6 +36,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const reviewTime = new Date();
     const product = await db.$transaction(async (tx) => {
       await tx.reviewRound.create({ data: { productId: id, roundNumber, reviewerId: reviewer.id, decision: input.decision, comment: input.comment, launchDate: input.decision === "approved" ? launchDate : null, firstBatchQuantity: input.decision === "approved" ? input.firstBatchQuantity : null, marketAnalysis: input.marketAnalysis, competitivenessAnalysis: input.competitivenessAnalysis, alternativeSuggestions: input.alternativeSuggestions, improvementSuggestions: input.decision === "redevelop" ? input.improvementSuggestions : null } });
+      if (input.decision === "approved") await createDevelopmentTrackForApprovedProduct(tx, existing, reviewer.id);
       const updated = await tx.product.update({
         where: { id },
         data: {

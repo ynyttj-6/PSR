@@ -55,6 +55,8 @@ export const ModelName = {
   Product: 'Product',
   ReviewRound: 'ReviewRound',
   Objection: 'Objection',
+  DevelopmentTrack: 'DevelopmentTrack',
+  DevelopmentTrackEvent: 'DevelopmentTrackEvent',
   Attachment: 'Attachment',
   AuditLog: 'AuditLog',
   NotificationLog: 'NotificationLog',
@@ -199,6 +201,65 @@ export const ObjectionScalarFieldEnum = {
 } as const
 
 export type ObjectionScalarFieldEnum = (typeof ObjectionScalarFieldEnum)[keyof typeof ObjectionScalarFieldEnum]
+
+
+export const DevelopmentTrackScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  revision: 'revision',
+  stage: 'stage',
+  resumeStage: 'resumeStage',
+  assigneeId: 'assigneeId',
+  instruction: 'instruction',
+  referenceAsin: 'referenceAsin',
+  targetPrice: 'targetPrice',
+  styleRequirement: 'styleRequirement',
+  targetQuantity: 'targetQuantity',
+  sampleConclusion: 'sampleConclusion',
+  complianceConclusion: 'complianceConclusion',
+  orderNumber: 'orderNumber',
+  purchaseDate: 'purchaseDate',
+  expectedDeliveryDate: 'expectedDeliveryDate',
+  productionNote: 'productionNote',
+  receivedQuantity: 'receivedQuantity',
+  qualityInspectionResult: 'qualityInspectionResult',
+  shippingMethod: 'shippingMethod',
+  freightForwarder: 'freightForwarder',
+  trackingNumber: 'trackingNumber',
+  estimatedWarehouseDate: 'estimatedWarehouseDate',
+  asin: 'asin',
+  listingUrl: 'listingUrl',
+  actualLaunchDate: 'actualLaunchDate',
+  actualFirstBatchQty: 'actualFirstBatchQty',
+  kpiMonthlySalesGoal: 'kpiMonthlySalesGoal',
+  kpiReviewDate: 'kpiReviewDate',
+  latestSalesQty: 'latestSalesQty',
+  kpiPassed: 'kpiPassed',
+  holdReason: 'holdReason',
+  droppedReasonCategory: 'droppedReasonCategory',
+  droppedReason: 'droppedReason',
+  stageEnteredAt: 'stageEnteredAt',
+  startedAt: 'startedAt',
+  listedAt: 'listedAt',
+  frozenAt: 'frozenAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DevelopmentTrackScalarFieldEnum = (typeof DevelopmentTrackScalarFieldEnum)[keyof typeof DevelopmentTrackScalarFieldEnum]
+
+
+export const DevelopmentTrackEventScalarFieldEnum = {
+  id: 'id',
+  trackId: 'trackId',
+  fromStage: 'fromStage',
+  toStage: 'toStage',
+  note: 'note',
+  operatorId: 'operatorId',
+  createdAt: 'createdAt'
+} as const
+
+export type DevelopmentTrackEventScalarFieldEnum = (typeof DevelopmentTrackEventScalarFieldEnum)[keyof typeof DevelopmentTrackEventScalarFieldEnum]
 
 
 export const AttachmentScalarFieldEnum = {

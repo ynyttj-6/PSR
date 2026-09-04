@@ -46,7 +46,29 @@ export const AttachmentType = {
   product_image: 'product_image',
   competitor_screenshot: 'competitor_screenshot',
   data_screenshot: 'data_screenshot',
-  supplier_info: 'supplier_info'
+  supplier_info: 'supplier_info',
+  design_mockup: 'design_mockup',
+  sample_photo: 'sample_photo',
+  purchase_order: 'purchase_order',
+  shipment_proof: 'shipment_proof',
+  listing_photo: 'listing_photo'
 } as const
 
 export type AttachmentType = (typeof AttachmentType)[keyof typeof AttachmentType]
+
+
+export const DevelopmentStage = {
+  PENDING: 'PENDING',
+  QUOTING: 'QUOTING',
+  DESIGNING: 'DESIGNING',
+  SAMPLING: 'SAMPLING',
+  PURCHASING: 'PURCHASING',
+  INBOUND: 'INBOUND',
+  READY_TO_SHIP: 'READY_TO_SHIP',
+  IN_TRANSIT: 'IN_TRANSIT',
+  LISTED: 'LISTED',
+  ON_HOLD: 'ON_HOLD',
+  DROPPED: 'DROPPED'
+} as const
+
+export type DevelopmentStage = (typeof DevelopmentStage)[keyof typeof DevelopmentStage]

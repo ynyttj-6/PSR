@@ -20,6 +20,7 @@
     "feishu:test": "tsx scripts/test-feishu.ts",
     "fba:check": "node --experimental-strip-types scripts/check-fba-calculations.ts",
     "assignment:check": "node --experimental-strip-types scripts/check-assignment-ranking.ts",
+    "development:check": "node --experimental-strip-types scripts/check-development-tracking.ts",
     "fba:recalculate": "node --env-file=.env.local --experimental-strip-types scripts/recalculate-fba.ts --apply",
     "review:check": "tsx scripts/check-review.ts",
     "timezone:check": "tsx scripts/check-timezone.ts",

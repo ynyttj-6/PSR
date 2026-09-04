@@ -4,6 +4,7 @@ import { reviewSchema } from "@/lib/api/schemas";
 import { ApiError, handleApiError, ok } from "@/lib/api/response";
 import { productInclude, serializeProduct } from "@/lib/api/serialize";
 import { notifyUser } from "@/lib/feishu/notify";
+import { createDevelopmentTrackForApprovedProduct, freezeDevelopmentTrackForRevision } from "@/lib/development";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string; roundId: string }> }) {
   try {
@@ -42,6 +43,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           editCount: { increment: 1 },
         },
       });
+      if (input.decision === "approved") await createDevelopmentTrackForApprovedProduct(tx, existing, reviewer.id, "审核结果修改为通过，系统自动创建开发跟踪档案");
+      if (latest.decision === "approved" && input.decision !== "approved") await freezeDevelopmentTrackForRevision(tx, existing, reviewer.id, "审核结果由通过修改为非通过，冻结本版开发档案");
       const updated = await tx.product.update({
         where: { id },
         data: {

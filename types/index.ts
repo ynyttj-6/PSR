@@ -11,6 +11,7 @@ export type ProductStatus =
 export type Decision = "approved" | "rejected" | "returned" | "redevelop";
 export type NoticeStatus = "success" | "failed" | "skipped";
 export type Seasonality = "强季节性" | "弱季节性" | "非季节性" | "不确定";
+export type DevelopmentStage = "PENDING" | "QUOTING" | "DESIGNING" | "SAMPLING" | "PURCHASING" | "INBOUND" | "READY_TO_SHIP" | "IN_TRANSIT" | "LISTED" | "ON_HOLD" | "DROPPED";
 
 export interface User {
   id: string;
@@ -28,7 +29,7 @@ export interface Attachment {
   name: string;
   size: number;
   type: string;
-  attachmentType?: "product_image" | "competitor_screenshot" | "data_screenshot" | "supplier_info";
+  attachmentType?: "product_image" | "competitor_screenshot" | "data_screenshot" | "supplier_info" | "design_mockup" | "sample_photo" | "purchase_order" | "shipment_proof" | "listing_photo";
   roundId?: string;
   objectionId?: string;
 }
@@ -57,6 +58,61 @@ export interface Objection {
   content: string;
   hasObjection: boolean;
   createdAt: string;
+}
+
+export interface DevelopmentTrackEvent {
+  id: string;
+  fromStage?: DevelopmentStage;
+  toStage: DevelopmentStage;
+  note?: string;
+  operatorId: string;
+  createdAt: string;
+}
+
+export interface DevelopmentTrack {
+  id: string;
+  productId: string;
+  revision: number;
+  stage: DevelopmentStage;
+  resumeStage?: DevelopmentStage;
+  assigneeId?: string;
+  instruction?: string;
+  referenceAsin?: string;
+  targetPrice?: number;
+  styleRequirement?: string;
+  targetQuantity?: number;
+  sampleConclusion?: string;
+  complianceConclusion?: string;
+  orderNumber?: string;
+  purchaseDate?: string;
+  expectedDeliveryDate?: string;
+  productionNote?: string;
+  receivedQuantity?: number;
+  qualityInspectionResult?: string;
+  shippingMethod?: string;
+  freightForwarder?: string;
+  trackingNumber?: string;
+  estimatedWarehouseDate?: string;
+  asin?: string;
+  listingUrl?: string;
+  actualLaunchDate?: string;
+  actualFirstBatchQty?: number;
+  kpiMonthlySalesGoal?: number;
+  kpiReviewDate?: string;
+  latestSalesQty?: number;
+  kpiPassed?: boolean;
+  holdReason?: string;
+  droppedReasonCategory?: string;
+  droppedReason?: string;
+  stageEnteredAt: string;
+  startedAt: string;
+  listedAt?: string;
+  frozenAt?: string;
+  updatedAt: string;
+  daysInStage: number;
+  slaLimitDays?: number;
+  slaState: "normal" | "overdue" | "paused";
+  events: DevelopmentTrackEvent[];
 }
 
 export interface Product {
@@ -129,6 +185,7 @@ export interface Product {
   attachments: Attachment[];
   reviews: ReviewRound[];
   objections: Objection[];
+  developmentTracks: DevelopmentTrack[];
 }
 
 export interface NoticeLog {

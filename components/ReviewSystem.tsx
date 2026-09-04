@@ -73,7 +73,7 @@ import TeamOutlined from "@ant-design/icons/TeamOutlined";
 import UserOutlined from "@ant-design/icons/UserOutlined";
 import zhCN from "antd/locale/zh_CN";
 import { formatChinaDate, formatChinaLongDate } from "@/lib/time";
-import type { AppState, Attachment, Decision, NoticeLog, NoticeStatus, Product, ProductStatus, Role, User } from "@/types";
+import type { AppState, Attachment, Decision, DevelopmentStage, DevelopmentTrack, NoticeLog, NoticeStatus, Product, ProductStatus, Role, User } from "@/types";
 import { calculateProductEconomics, type ProductCalculationResult } from "@/lib/product-calculations";
 import { SEASONALITY_OPTIONS } from "@/lib/product-options";
 
@@ -127,7 +127,36 @@ const notificationEventMeta: Record<string, { label: string; color: string }> = 
   objection: { label: "异议复审", color: "orange" },
   auto_reassign: { label: "自动转交", color: "orange" },
   production_test: { label: "系统测试", color: "purple" },
+  development_instruction: { label: "上新指令", color: "blue" },
+  development_stage_change: { label: "开发进度", color: "cyan" },
+  development_sla_remind: { label: "开发催办", color: "orange" },
+  development_sales_review: { label: "销量复核", color: "purple" },
 };
+
+const developmentStageOrder: DevelopmentStage[] = ["PENDING", "QUOTING", "DESIGNING", "SAMPLING", "PURCHASING", "INBOUND", "READY_TO_SHIP", "IN_TRANSIT", "LISTED", "ON_HOLD", "DROPPED"];
+const developmentStageMeta: Record<DevelopmentStage, { label: string; color: string; group: string }> = {
+  PENDING: { label: "待启动", color: "default", group: "开发筹备" },
+  QUOTING: { label: "询价中", color: "blue", group: "开发筹备" },
+  DESIGNING: { label: "设计中", color: "geekblue", group: "开发筹备" },
+  SAMPLING: { label: "打样中", color: "purple", group: "开发筹备" },
+  PURCHASING: { label: "采购生产中", color: "gold", group: "采购生产" },
+  INBOUND: { label: "收货质检", color: "orange", group: "采购生产" },
+  READY_TO_SHIP: { label: "待发运", color: "cyan", group: "收货发运" },
+  IN_TRANSIT: { label: "发运中", color: "processing", group: "收货发运" },
+  LISTED: { label: "已上架", color: "green", group: "销量复核" },
+  ON_HOLD: { label: "搁置观望", color: "warning", group: "例外状态" },
+  DROPPED: { label: "放弃终止", color: "red", group: "例外状态" },
+};
+
+function currentDevelopmentTrack(product: Product) {
+  return product.developmentTracks.find((track) => track.revision === (product.revision || 1)) || product.developmentTracks.at(-1);
+}
+
+function DevelopmentStageTag({ track }: { track?: DevelopmentTrack }) {
+  if (!track) return <Tag>未建档</Tag>;
+  const meta = developmentStageMeta[track.stage];
+  return <Space size={4}><Tag color={meta.color}>{meta.label}</Tag>{track.frozenAt && <Tag>已冻结</Tag>}{track.slaState === "overdue" && <Tag color="red">超时</Tag>}</Space>;
+}
 
 const categoryOptions = ["宠物用品", "家居收纳", "母婴用品", "户外运动", "汽车用品", "办公用品", "玩具游戏", "时尚配件", "厨具餐饮", "其他"];
 
@@ -395,14 +424,15 @@ function ReviewSystemInner() {
   const menus = useMemo(() => {
     const common = [{ key: "/dashboard", icon: <AppstoreOutlined />, label: "工作台" }];
     if (currentUser.role === "developer") {
-      return [...common, { key: "/products", icon: <ProductOutlined />, label: "团队选品" }, { key: "/notifications", icon: <BellOutlined />, label: "通知日志" }];
+      return [...common, { key: "/products", icon: <ProductOutlined />, label: "团队选品" }, { key: "/development", icon: <ClockCircleOutlined />, label: "开发跟踪" }, { key: "/notifications", icon: <BellOutlined />, label: "通知日志" }];
     }
     if (currentUser.role === "operator") {
-      return [...common, { key: "/review", icon: <SafetyCertificateOutlined />, label: "审核中心" }, { key: "/products", icon: <ProductOutlined />, label: "全部选品" }, { key: "/stats", icon: <BarChartOutlined />, label: "数据统计" }, { key: "/notifications", icon: <BellOutlined />, label: "通知日志" }];
+      return [...common, { key: "/review", icon: <SafetyCertificateOutlined />, label: "审核中心" }, { key: "/products", icon: <ProductOutlined />, label: "全部选品" }, { key: "/development", icon: <ClockCircleOutlined />, label: "开发跟踪" }, { key: "/stats", icon: <BarChartOutlined />, label: "数据统计" }, { key: "/notifications", icon: <BellOutlined />, label: "通知日志" }];
     }
     return [
       ...common,
       { key: "/products", icon: <ProductOutlined />, label: "选品管理" },
+      { key: "/development", icon: <ClockCircleOutlined />, label: "开发跟踪" },
       { key: "/assign", icon: <SwapOutlined />, label: "分配管理" },
       { key: "/review", icon: <SafetyCertificateOutlined />, label: "审核中心" },
       { key: "/users", icon: <TeamOutlined />, label: "用户管理" },
@@ -717,6 +747,7 @@ function ReviewSystemInner() {
     if (!canRenderSelectedPage) return <DashboardPage {...context} />;
     switch (page) {
       case "products": return <ProductsPage {...context} />;
+      case "development": return <DevelopmentPage {...context} />;
       case "assign": return <AssignPage {...context} />;
       case "review": return <ReviewPage {...context} />;
       case "users": return <UsersPage {...context} />;
@@ -779,7 +810,7 @@ function ReviewSystemInner() {
         <Content className="app-content">{renderPage()}</Content>
       </Layout>
 
-      <ProductDrawer product={selectedProduct ? state.products.find((p) => p.id === selectedProduct.id) || selectedProduct : null} users={state.users} currentUser={currentUser} onClose={() => setSelectedProduct(null)} onEdit={(p) => { setSelectedProduct(null); openProductEditor(p); }} onReopen={reopenProductForEdit} onReview={(p) => { setSelectedProduct(null); startReview(p); }} onObjection={(p) => { setSelectedProduct(null); setObjectionProduct(p); }} />
+      <ProductDrawer product={selectedProduct ? state.products.find((p) => p.id === selectedProduct.id) || selectedProduct : null} users={state.users} currentUser={currentUser} onClose={() => setSelectedProduct(null)} onEdit={(p) => { setSelectedProduct(null); openProductEditor(p); }} onReopen={reopenProductForEdit} onReview={(p) => { setSelectedProduct(null); startReview(p); }} onObjection={(p) => { setSelectedProduct(null); setObjectionProduct(p); }} onReload={loadProduction} />
 
       <Modal title={editingProduct ? `继续编辑 · ${editingProduct.name}` : "新建选品"} open={newProductOpen} onCancel={() => void closeProductEditor()} closable={!productActionLoading} maskClosable={!productActionLoading} width={980} footer={<div className="wizard-footer"><DraftSaveIndicator status={draftSaveStatus} savedAt={draftSavedAt} error={draftSaveError} /><Button loading={productActionLoading} onClick={() => createProduct("draft")}>保存草稿并关闭</Button><span className="wizard-footer-spacer" />{productStep > 0 && <Button disabled={productActionLoading} onClick={() => setProductStep((value) => value - 1)}>上一步</Button>}{productStep < 5 ? <Button type="primary" disabled={productActionLoading} onClick={() => setProductStep((value) => value + 1)}>下一步</Button> : <Button type="primary" loading={productActionLoading} icon={<SendOutlined />} onClick={() => createProduct("submit")}>确认提交审核</Button>}</div>}>
         <Steps size="small" current={productStep} onChange={setProductStep} items={[{ title: "基本信息" }, { title: "产品分析" }, { title: "成本供应商" }, { title: "规格与利润" }, { title: "附件" }, { title: "预览提交" }]} />
@@ -1040,10 +1071,11 @@ function ProductsPage(ctx: PageContext) {
     { title: "建议售价", width: 100, render: (_, p) => p.suggestedPrice == null ? "—" : `$${p.suggestedPrice.toFixed(2)}` },
     { title: "利润率", width: 90, render: (_, p) => p.profitMargin == null ? "—" : <Text style={{ color: p.profitMargin >= 20 ? "#12a47d" : "#d48806" }}>{p.profitMargin.toFixed(1)}%</Text> },
     ...(currentUser.role === "developer" && status === "approved_tab" ? [
-      { title: "上架日期", dataIndex: "launchDate", width: 120, render: (value: string | undefined) => value || "—" },
+      { title: "计划上架日期", dataIndex: "launchDate", width: 120, render: (value: string | undefined) => value || "—" },
       { title: "首批发货数量", dataIndex: "firstBatchQuantity", width: 120, render: (value: number | undefined) => value ?? "—" },
     ] : []),
-    { title: "状态", dataIndex: "status", width: 110, render: (value) => <StatusTag status={value} /> },
+    { title: "审核状态", dataIndex: "status", width: 110, render: (value) => <StatusTag status={value} /> },
+    { title: "开发阶段", key: "developmentStage", width: 150, render: (_, product) => product.status === "approved" || product.developmentTracks.length ? <DevelopmentStageTag track={currentDevelopmentTrack(product)} /> : "—" },
     { title: "提交时间", dataIndex: "submitTime", width: 150 },
     { title: "操作", key: "action", width: 250, align: "right", render: (_, p) => <Space size={2}>{p.status === "draft" && (currentUser.role === "admin" || (currentUser.role === "developer" && p.submitterId === currentUser.id)) && <><Button type="link" onClick={() => openProductEditor(p)}>继续编辑</Button>{(p.revision || 1) === 1 && !p.reviews.length && <Popconfirm title="删除这份草稿？" onConfirm={() => removeDraft(p)}><Button type="link" danger>删除</Button></Popconfirm>}</>}{currentUser.role === "developer" && p.submitterId === currentUser.id && p.status !== "draft" && <Popconfirm title="将该历史选品撤回修改？" description="当前审核状态和分配将清空，历史审核记录会保留；修改后需要重新提交。" onConfirm={() => reopenProductForEdit(p)}><Button type="link">修改并重提</Button></Popconfirm>}{currentUser.role === "developer" && p.submitterId === currentUser.id && p.status === "objection_pending" && <Button type="link" onClick={() => setObjectionProduct(p)}>提交异议</Button>}<Button type="link" onClick={() => setSelectedProduct(p)}>详情</Button></Space> },
   ];
@@ -1057,6 +1089,94 @@ function ProductsPage(ctx: PageContext) {
       </Card>
     </>
   );
+}
+
+type DevelopmentRow = { product: Product; track: DevelopmentTrack };
+
+function DevelopmentPage(ctx: PageContext) {
+  const { state, currentUser, setSelectedProduct } = ctx;
+  const [tab, setTab] = useState("board");
+  const [query, setQuery] = useState("");
+  const [assignee, setAssignee] = useState("all");
+  const [overdueOnly, setOverdueOnly] = useState(false);
+  const allRows: DevelopmentRow[] = state.products.flatMap((product) => {
+    const track = currentDevelopmentTrack(product);
+    return track && !track.frozenAt ? [{ product, track }] : [];
+  });
+  const roleRows = currentUser.role === "developer"
+    ? allRows.filter(({ product, track }) => product.submitterId === currentUser.id || track.assigneeId === currentUser.id)
+    : allRows;
+  const normalizedQuery = query.trim().toLowerCase();
+  const rows = roleRows.filter(({ product, track }) =>
+    (assignee === "all" || track.assigneeId === assignee)
+    && (!overdueOnly || track.slaState === "overdue")
+    && (!normalizedQuery || product.name.toLowerCase().includes(normalizedQuery) || product.code.toLowerCase().includes(normalizedQuery) || track.asin?.toLowerCase().includes(normalizedQuery)),
+  );
+  const inProgress = roleRows.filter(({ track }) => !["LISTED", "DROPPED"].includes(track.stage));
+  const overdue = roleRows.filter(({ track }) => track.slaState === "overdue");
+  const listed = roleRows.filter(({ track }) => track.stage === "LISTED");
+  const dropped = roleRows.filter(({ track }) => track.stage === "DROPPED");
+  const myTodo = roleRows.filter(({ product, track }) => {
+    if (track.slaState === "overdue") return true;
+    if (currentUser.role === "developer") return track.assigneeId === currentUser.id && !["LISTED", "ON_HOLD", "DROPPED"].includes(track.stage);
+    if (currentUser.role === "operator") return (track.stage === "PENDING" && !track.instruction) || track.stage === "SAMPLING" || (track.stage === "LISTED" && Boolean(track.kpiReviewDate) && track.kpiPassed == null);
+    return track.stage === "PENDING" && !track.instruction;
+  });
+  const listedDurations = listed.flatMap(({ track }) => {
+    const start = parseBusinessDate(track.startedAt)?.getTime();
+    const end = parseBusinessDate(track.listedAt)?.getTime();
+    return start != null && end != null ? [Math.max(0, (end - start) / 86_400_000)] : [];
+  });
+  const averageListedDays = listedDurations.length ? listedDurations.reduce((sum, value) => sum + value, 0) / listedDurations.length : 0;
+  const dropReasons = Object.entries(dropped.reduce<Record<string, number>>((result, { track }) => {
+    const key = track.droppedReasonCategory || "未分类";
+    result[key] = (result[key] || 0) + 1;
+    return result;
+  }, {})).map(([reason, count]) => ({ reason, count }));
+  const developers = state.users.filter((user) => user.role === "developer" && user.isActive);
+
+  const taskColumns: TableColumnsType<DevelopmentRow> = [
+    { title: "产品", render: (_, row) => <Button type="link" onClick={() => setSelectedProduct(row.product)}>{row.product.name}</Button> },
+    { title: "开发阶段", render: (_, row) => <DevelopmentStageTag track={row.track} /> },
+    { title: "执行人", render: (_, row) => nameOf(state.users, row.track.assigneeId) },
+    { title: "运营", render: (_, row) => nameOf(state.users, row.product.reviewerId) },
+    { title: "阶段停留", render: (_, row) => `${row.track.daysInStage} 天${row.track.slaLimitDays ? ` / SLA ${row.track.slaLimitDays} 天` : ""}` },
+    { title: "待办", render: (_, row) => row.track.slaState === "overdue" ? <Tag color="red">超时催办</Tag> : row.track.stage === "PENDING" && !row.track.instruction ? <Tag color="gold">待下指令</Tag> : row.track.stage === "SAMPLING" ? <Tag color="purple">待确认样品</Tag> : row.track.stage === "LISTED" ? <Tag color="cyan">待销量复核</Tag> : <Tag color="blue">待推进</Tag> },
+    { title: "操作", align: "right", render: (_, row) => <Button type="link" onClick={() => setSelectedProduct(row.product)}>查看并处理</Button> },
+  ];
+
+  return <>
+    <PageHeading title="产品开发跟踪" description="审核通过后自动建档，从上新指令、设计打样、采购发运到上架销量复核全程留痕" />
+    <Row gutter={[16, 16]} className="summary-strip">
+      <Col span={6}><Card><Statistic title="开发中" value={inProgress.length} prefix={<ClockCircleOutlined />} /></Card></Col>
+      <Col span={6}><Card><Statistic title="超时件" value={overdue.length} styles={{ content: { color: overdue.length ? "#cf1322" : undefined } }} /></Card></Col>
+      <Col span={6}><Card><Statistic title="已上架" value={listed.length} styles={{ content: { color: "#12a47d" } }} /></Card></Col>
+      <Col span={6}><Card><Statistic title="放弃终止" value={dropped.length} /></Card></Col>
+    </Row>
+    <Card>
+      <Tabs activeKey={tab} onChange={setTab} items={[
+        { key: "board", label: "开发看板" },
+        { key: "todo", label: <Badge count={myTodo.length} offset={[10, -2]}>我的待办</Badge> },
+        { key: "report", label: "开发报表" },
+      ]} />
+      {tab === "board" && <>
+        <div className="table-toolbar"><Space><Input prefix={<SearchOutlined />} placeholder="搜索产品、编号或 ASIN" allowClear value={query} onChange={(event) => setQuery(event.target.value)} style={{ width: 280 }} /><Select value={assignee} onChange={setAssignee} style={{ width: 160 }} options={[{ value: "all", label: "全部执行人" }, ...developers.map((user) => ({ value: user.id, label: user.name }))]} /><Switch checked={overdueOnly} onChange={setOverdueOnly} /><Text type="secondary">只看超时</Text></Space><Text type="secondary">共 {rows.length} 项</Text></div>
+        <div className="development-board">{developmentStageOrder.map((stage) => {
+          const stageRows = rows.filter((row) => row.track.stage === stage);
+          const meta = developmentStageMeta[stage];
+          return <section className="development-lane" key={stage}><header><span><i className={`development-stage-dot stage-${stage.toLowerCase()}`} />{meta.label}</span><Badge count={stageRows.length} showZero color={meta.color === "default" ? "#98a2b3" : undefined} /></header><div>{stageRows.length ? stageRows.map(({ product, track }) => <button key={track.id} className={`development-card${track.slaState === "overdue" ? " overdue" : ""}`} onClick={() => setSelectedProduct(product)}><strong>{product.name}</strong><small>{product.code}</small><div><span>{nameOf(state.users, track.assigneeId)}</span><span>{track.daysInStage} 天</span></div>{track.slaState === "overdue" && <Tag color="red">已超时</Tag>}</button>) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无" />}</div></section>;
+        })}</div>
+      </>}
+      {tab === "todo" && <Table rowKey={(row) => row.track.id} dataSource={myTodo} columns={taskColumns} pagination={{ pageSize: 10, showSizeChanger: false }} locale={{ emptyText: <Empty description="当前没有开发待办" /> }} />}
+      {tab === "report" && <Row gutter={[16, 16]}>
+        <Col span={8}><Card title="通过 → 上架转化率"><Statistic value={roleRows.length ? listed.length / roleRows.length * 100 : 0} precision={1} suffix="%" /><Text type="secondary">{listed.length} / {roleRows.length} 个开发档案已上架</Text></Card></Col>
+        <Col span={8}><Card title="平均通过到上架时长"><Statistic value={averageListedDays} precision={1} suffix="天" /><Text type="secondary">基于 {listedDurations.length} 个已上架产品</Text></Card></Col>
+        <Col span={8}><Card title="开发超时率"><Statistic value={roleRows.length ? overdue.length / roleRows.length * 100 : 0} precision={1} suffix="%" /><Text type="secondary">当前 {overdue.length} 项超过阶段 SLA</Text></Card></Col>
+        <Col span={15}><Card title="阶段漏斗"><Table pagination={false} size="small" dataSource={developmentStageOrder.map((stage) => ({ stage, count: roleRows.filter((row) => row.track.stage === stage).length }))} rowKey="stage" columns={[{ title: "阶段", dataIndex: "stage", render: (stage: DevelopmentStage) => <Tag color={developmentStageMeta[stage].color}>{developmentStageMeta[stage].label}</Tag> }, { title: "当前数量", dataIndex: "count" }, { title: "占比", dataIndex: "count", render: (count: number) => `${roleRows.length ? (count / roleRows.length * 100).toFixed(1) : "0.0"}%` }]} /></Card></Col>
+        <Col span={9}><Card title="放弃原因分布"><Table pagination={false} size="small" dataSource={dropReasons} rowKey="reason" columns={[{ title: "原因", dataIndex: "reason" }, { title: "数量", dataIndex: "count" }]} locale={{ emptyText: "暂无放弃记录" }} /></Card></Col>
+      </Row>}
+    </Card>
+  </>;
 }
 
 function AssignPage(ctx: PageContext) {
@@ -1433,7 +1553,97 @@ function SettingsPage(ctx: PageContext) {
   );
 }
 
-function ProductDrawer({ product, users, currentUser, onClose, onEdit, onReopen, onReview, onObjection }: { product: Product | null; users: User[]; currentUser: User; onClose: () => void; onEdit: (p: Product) => void; onReopen: (p: Product) => Promise<void>; onReview: (p: Product) => void; onObjection: (p: Product) => void }) {
+function DevelopmentTrackPanel({ product, users, currentUser, onReload }: { product: Product; users: User[]; currentUser: User; onReload: () => Promise<void> }) {
+  const track = currentDevelopmentTrack(product);
+  const [form] = Form.useForm();
+  const [saving, setSaving] = useState(false);
+  const [attachmentType, setAttachmentType] = useState<NonNullable<Attachment["attachmentType"]>>("design_mockup");
+  const selectedStage = Form.useWatch("stage", form) as DevelopmentStage | undefined;
+  const { message: appMessage, modal } = AntApp.useApp();
+  useEffect(() => {
+    if (track) form.setFieldsValue({ ...track, note: "" });
+    else form.resetFields();
+  }, [form, track?.id, track?.updatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!track) return <Empty description={product.status === "approved" ? "开发跟踪档案正在创建，请刷新后查看" : "审核通过后将自动创建开发跟踪档案"} />;
+  const participated = product.reviewerId === currentUser.id || product.reviews.some((review) => review.reviewerId === currentUser.id);
+  const canOperate = !track.frozenAt && (currentUser.role === "admin" || (track.stage !== "DROPPED" && ((currentUser.role === "developer" && (product.submitterId === currentUser.id || track.assigneeId === currentUser.id)) || (currentUser.role === "operator" && participated))));
+  const mainIndex = developmentStageOrder.indexOf(track.stage);
+  const availableStages = currentUser.role === "admin"
+    ? developmentStageOrder
+    : track.stage === "ON_HOLD"
+      ? ([track.resumeStage || "PENDING", "DROPPED"] as DevelopmentStage[])
+      : developmentStageOrder.filter((stage, index) => (index >= Math.max(0, mainIndex) && !["ON_HOLD", "DROPPED"].includes(stage)) || (currentUser.role === "operator" && ["ON_HOLD", "DROPPED"].includes(stage)));
+  const save = async (confirmed = false) => {
+    const values = await form.validateFields();
+    const stageChanged = values.stage !== track.stage;
+    if (stageChanged && ["LISTED", "ON_HOLD", "DROPPED"].includes(values.stage) && !confirmed) {
+      modal.confirm({ title: `确认转入“${developmentStageMeta[values.stage as DevelopmentStage].label}”？`, content: "关键阶段变更会写入审计记录，提交后请在时间线中核对。", okText: "确认变更", cancelText: "取消", onOk: () => save(true) });
+      return;
+    }
+    setSaving(true);
+    try {
+      await apiRequest(`/api/development/${track.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...values, confirm: confirmed }) });
+      await onReload();
+      appMessage.success(stageChanged ? "开发阶段已更新" : "开发信息已保存");
+      form.setFieldValue("note", "");
+    } catch (error) { appMessage.error(error instanceof Error ? error.message : "开发信息保存失败"); }
+    finally { setSaving(false); }
+  };
+  const uploadArtifact: UploadProps["beforeUpload"] = (file) => {
+    void (async () => {
+      try {
+        const data = new FormData();
+        data.append("productId", product.id);
+        data.append("attachmentType", attachmentType);
+        data.append("file", file);
+        await apiRequest("/api/upload", { method: "POST", body: data });
+        await onReload();
+        appMessage.success("开发凭证已上传");
+      } catch (error) { appMessage.error(error instanceof Error ? error.message : "附件上传失败"); }
+    })();
+    return false;
+  };
+  const developmentAttachments = product.attachments.filter((attachment) => ["design_mockup", "sample_photo", "purchase_order", "shipment_proof", "listing_photo"].includes(attachment.attachmentType || ""));
+  const attachmentLabels: Record<string, string> = { design_mockup: "设计稿", sample_photo: "样品照片", purchase_order: "采购订单", shipment_proof: "物流凭证", listing_photo: "上架截图" };
+
+  return <div className="development-detail">
+    {track.frozenAt && <Alert type="warning" showIcon title={`第 ${track.revision} 版开发档案已冻结`} description={`冻结时间：${track.frozenAt}。当前内容仅供历史追溯，不可修改。`} />}
+    {!track.frozenAt && track.slaState === "overdue" && <Alert type="error" showIcon title={`当前阶段已停留 ${track.daysInStage} 天，超过 SLA`} description="请更新进度或在备注中说明阻塞原因。" />}
+    <div className="development-stage-header"><div><Text type="secondary">当前阶段</Text><div><DevelopmentStageTag track={track} /></div></div><div><Text type="secondary">当前执行人</Text><strong>{nameOf(users, track.assigneeId)}</strong></div><div><Text type="secondary">版本</Text><strong>第 {track.revision} 版</strong></div><div><Text type="secondary">阶段停留</Text><strong>{track.daysInStage} 天</strong></div></div>
+    <Form form={form} layout="vertical" disabled={!canOperate}>
+      <Card size="small" title="阶段推进与运营指令">
+        <Row gutter={16}><Col span={8}><Form.Item label="目标阶段" name="stage"><Select options={availableStages.map((stage) => ({ value: stage, label: developmentStageMeta[stage].label }))} /></Form.Item></Col><Col span={currentUser.role === "admin" ? 8 : 16}><Form.Item label="进度备注（阶段变更必填）" name="note"><Input placeholder="本次进展、阻塞或变更依据" /></Form.Item></Col>{currentUser.role === "admin" && <Col span={8}><Form.Item label="开发执行人" name="assigneeId"><Select allowClear options={users.filter((user) => user.role === "developer" && user.isActive).map((user) => ({ value: user.id, label: user.name }))} /></Form.Item></Col>}</Row>
+        <Form.Item label="运营上新指令" name="instruction"><Input.TextArea rows={3} disabled={currentUser.role === "developer"} placeholder="参考 ASIN、目标价、款式、数量和执行要求；离开待启动前必填" /></Form.Item>
+        <Row gutter={16}><Col span={6}><Form.Item label="参考 ASIN" name="referenceAsin"><Input /></Form.Item></Col><Col span={6}><Form.Item label="目标售价（USD）" name="targetPrice"><InputNumber min={0} precision={2} style={{ width: "100%" }} /></Form.Item></Col><Col span={6}><Form.Item label="目标数量" name="targetQuantity"><InputNumber min={0} precision={0} style={{ width: "100%" }} /></Form.Item></Col><Col span={6}><Form.Item label="款式要求" name="styleRequirement"><Input /></Form.Item></Col></Row>
+      </Card>
+      <Card size="small" title="设计、打样与采购生产">
+        <Row gutter={16}><Col span={12}><Form.Item label="样品确认意见" name="sampleConclusion"><Input.TextArea rows={2} /></Form.Item></Col><Col span={12}><Form.Item label="检测/合规结论" name="complianceConclusion"><Input.TextArea rows={2} /></Form.Item></Col></Row>
+        <Row gutter={16}><Col span={6}><Form.Item label="订单号" name="orderNumber"><Input /></Form.Item></Col><Col span={6}><Form.Item label="下单日期" name="purchaseDate"><Input type="date" /></Form.Item></Col><Col span={6}><Form.Item label="预计交期" name="expectedDeliveryDate"><Input type="date" /></Form.Item></Col><Col span={6}><Form.Item label="实收数量" name="receivedQuantity"><InputNumber min={0} precision={0} style={{ width: "100%" }} /></Form.Item></Col></Row>
+        <Row gutter={16}><Col span={12}><Form.Item label="生产进度备注" name="productionNote"><Input.TextArea rows={2} /></Form.Item></Col><Col span={12}><Form.Item label="质检结果" name="qualityInspectionResult"><Input.TextArea rows={2} /></Form.Item></Col></Row>
+      </Card>
+      <Card size="small" title="物流、上架与销量复核">
+        <Row gutter={16}><Col span={6}><Form.Item label="头程方式" name="shippingMethod"><Input /></Form.Item></Col><Col span={6}><Form.Item label="货代" name="freightForwarder"><Input /></Form.Item></Col><Col span={6}><Form.Item label="追踪号" name="trackingNumber"><Input /></Form.Item></Col><Col span={6}><Form.Item label="预计到仓日" name="estimatedWarehouseDate"><Input type="date" /></Form.Item></Col></Row>
+        <Row gutter={16}><Col span={6}><Form.Item label="ASIN" name="asin"><Input /></Form.Item></Col><Col span={6}><Form.Item label="实际上架日" name="actualLaunchDate"><Input type="date" /></Form.Item></Col><Col span={6}><Form.Item label="首批实发数" name="actualFirstBatchQty"><InputNumber min={0} precision={0} style={{ width: "100%" }} /></Form.Item></Col><Col span={6}><Form.Item label="月销门槛" name="kpiMonthlySalesGoal"><InputNumber min={0} precision={0} style={{ width: "100%" }} /></Form.Item></Col></Row>
+        <Form.Item label="FBA / Listing 链接" name="listingUrl"><Input placeholder="https://" /></Form.Item>
+        <Row gutter={16}><Col span={8}><Form.Item label="销量复核日" name="kpiReviewDate"><Input type="date" /></Form.Item></Col><Col span={8}><Form.Item label="最新销量" name="latestSalesQty"><InputNumber min={0} precision={0} style={{ width: "100%" }} /></Form.Item></Col><Col span={8}><Form.Item label="是否达标" name="kpiPassed"><Select allowClear options={[{ value: true, label: "已达标，可放量补货" }, { value: false, label: "未达标，需复盘" }]} /></Form.Item></Col></Row>
+      </Card>
+      {(selectedStage === "ON_HOLD" || track.stage === "ON_HOLD") && <Form.Item label="搁置原因" name="holdReason"><Input.TextArea rows={2} /></Form.Item>}
+      {(selectedStage === "DROPPED" || track.stage === "DROPPED") && <Row gutter={16}><Col span={8}><Form.Item label="放弃原因分类" name="droppedReasonCategory"><Select options={["侵权风险", "时效原因", "价格利润", "厂家无货", "销量未达标", "质量合规", "其他"].map((value) => ({ value, label: value }))} /></Form.Item></Col><Col span={16}><Form.Item label="放弃说明" name="droppedReason"><Input.TextArea rows={2} /></Form.Item></Col></Row>}
+      {canOperate && <div className="development-actions"><Button type="primary" loading={saving} onClick={() => void save()}>保存开发进度</Button></div>}
+    </Form>
+    <Divider />
+    <Title level={5}>开发附件</Title>
+    {canOperate && <Space style={{ marginBottom: 12 }}><Select value={attachmentType} onChange={(value) => setAttachmentType(value)} style={{ width: 150 }} options={Object.entries(attachmentLabels).map(([value, label]) => ({ value, label }))} /><Upload beforeUpload={uploadArtifact} showUploadList={false} accept=".jpg,.jpeg,.png,.pdf"><Button icon={<CloudUploadOutlined />}>上传凭证</Button></Upload></Space>}
+    {developmentAttachments.length ? <div className="attachment-list">{developmentAttachments.map((file) => <div key={file.id}><FileSearchOutlined /><span><strong>{file.name}</strong><small>{attachmentLabels[file.attachmentType || ""] || "开发附件"} · {Math.max(file.size / 1024, 1).toFixed(0)} KB</small></span><Button type="link" href={`/api/files/${file.id}`} target="_blank">下载</Button></div>)}</div> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无开发附件" />}
+    <Divider />
+    <Title level={5}>开发时间线</Title>
+    <Timeline items={track.events.slice().reverse().map((event) => ({ color: event.toStage === "DROPPED" ? "red" : event.toStage === "LISTED" ? "green" : event.toStage === "ON_HOLD" ? "orange" : "blue", children: <div className="timeline-item"><div><strong>{event.fromStage ? `${developmentStageMeta[event.fromStage].label} → ` : ""}{developmentStageMeta[event.toStage].label}</strong><Text type="secondary">{event.createdAt} · {nameOf(users, event.operatorId)}</Text></div><Paragraph>{event.note || "阶段信息更新"}</Paragraph></div> }))} />
+  </div>;
+}
+
+function ProductDrawer({ product, users, currentUser, onClose, onEdit, onReopen, onReview, onObjection, onReload }: { product: Product | null; users: User[]; currentUser: User; onClose: () => void; onEdit: (p: Product) => void; onReopen: (p: Product) => Promise<void>; onReview: (p: Product) => void; onObjection: (p: Product) => void; onReload: () => Promise<void> }) {
+  const [drawerTab, setDrawerTab] = useState("selection");
+  useEffect(() => { setDrawerTab("selection"); }, [product?.id]);
   if (!product) return null;
   const economics = calculateProductEconomics(product);
   const timeline = [
@@ -1457,11 +1667,13 @@ function ProductDrawer({ product, users, currentUser, onClose, onEdit, onReopen,
     ["新图案视觉升级方向", product.visualUpgradeDirection], ["视觉与素材版权排查", product.copyrightCheck], ["TRO 钓鱼排查", product.troCheck], ["短句/标语商标排查", product.phraseTrademarkCheck],
     ["包装形态与开箱体验", product.packaging], ["供应链优势", product.supplyChainAdvantage],
   ];
-  const attachmentLabel = { product_image: "产品主图", competitor_screenshot: "竞品数据", data_screenshot: "支撑数据", supplier_info: "供应商资料" } as const;
+  const attachmentLabel: Record<string, string> = { product_image: "产品主图", competitor_screenshot: "竞品数据", data_screenshot: "支撑数据", supplier_info: "供应商资料", design_mockup: "设计稿", sample_photo: "样品照片", purchase_order: "采购订单", shipment_proof: "物流凭证", listing_photo: "上架截图" };
   return (
     <Drawer title={null} open={!!product} onClose={onClose} size={980} styles={{ body: { padding: 0 } }}>
       <div className="drawer-hero"><div className="drawer-code"><Tag>{product.code}</Tag><Tag color="blue">第 {product.revision || 1} 版</Tag><StatusTag status={product.status} /></div><Title level={3}>{product.name}</Title><Text type="secondary">{product.category} · 由 {nameOf(users, product.submitterId)} 于 {product.submitTime} 提交</Text></div>
       <div className="drawer-content">
+        <Tabs activeKey={drawerTab} onChange={setDrawerTab} items={[{ key: "selection", label: "选品审核资料" }, { key: "development", label: <Space>开发跟踪{product.developmentTracks.length ? <DevelopmentStageTag track={currentDevelopmentTrack(product)} /> : null}</Space> }]} />
+        {drawerTab === "selection" ? <>
         <Descriptions title="基本信息与竞品" bordered column={2} size="small" items={[{ key: "category", label: "产品类目", children: product.category }, { key: "keyword", label: "核心关键词", children: show(product.coreKeyword) }, { key: "asins", label: "其他竞品 ASIN", children: show(product.competitorAsins) }, { key: "range", label: "市场价格区间", children: show(product.priceRange) }, { key: "url", label: "竞品链接", span: 2, children: product.competitorLink ? <a href={product.competitorLink} target="_blank" rel="noreferrer">打开竞品页面</a> : "—" }, { key: "top", label: "市场最高价链接", span: 2, children: product.topCompetitorLink ? <a href={product.topCompetitorLink} target="_blank" rel="noreferrer">打开对标页面</a> : "—" }]} />
         <Divider />
         <Title level={5}>产品信息分析（14 项）</Title>
@@ -1488,7 +1700,8 @@ function ProductDrawer({ product, users, currentUser, onClose, onEdit, onReopen,
         <Divider />
         <Title level={5}>流转记录</Title>
         <Timeline items={timeline.slice().reverse().map((item) => ({ color: item.color, children: <div className="timeline-item"><div><strong>{item.title}</strong><Text type="secondary">{item.time}</Text></div><Paragraph>{item.content}</Paragraph></div> }))} />
-        {product.finalDecision && <><Divider /><Descriptions title="最终审核结果" bordered column={2} items={[{ key: "decision", label: "运营选择", children: <Tag color={decisionMeta[product.finalDecision].color}>{decisionMeta[product.finalDecision].label}</Tag> }, { key: "launch", label: "上架日期", children: show(product.launchDate) }, { key: "batch", label: "首批发货数量", children: show(product.firstBatchQuantity) }, { key: "reason", label: "不上架/决策原因", children: show(product.rejectionReason) }, { key: "market", label: "市场体量和切入难度", span: 2, children: show(product.marketAnalysis) }, { key: "competition", label: "现+1分方案竞争力", span: 2, children: show(product.competitivenessAnalysis) }, { key: "alternative", label: "其他方案设想", span: 2, children: show(product.alternativeSuggestions) }]} /></>}
+        {product.finalDecision && <><Divider /><Descriptions title="最终审核结果" bordered column={2} items={[{ key: "decision", label: "运营选择", children: <Tag color={decisionMeta[product.finalDecision].color}>{decisionMeta[product.finalDecision].label}</Tag> }, { key: "launch", label: "计划上架日期", children: show(product.launchDate) }, { key: "batch", label: "计划首批发货数量", children: show(product.firstBatchQuantity) }, { key: "reason", label: "不上架/决策原因", children: show(product.rejectionReason) }, { key: "market", label: "市场体量和切入难度", span: 2, children: show(product.marketAnalysis) }, { key: "competition", label: "现+1分方案竞争力", span: 2, children: show(product.competitivenessAnalysis) }, { key: "alternative", label: "其他方案设想", span: 2, children: show(product.alternativeSuggestions) }]} /></>}
+        </> : <DevelopmentTrackPanel product={product} users={users} currentUser={currentUser} onReload={onReload} />}
       </div>
       {(canEdit || canReopen || canReview || canObject) && <div className="drawer-footer"><Button onClick={onClose}>关闭</Button>{canEdit && <Button type="primary" onClick={() => onEdit(product)}>继续编辑</Button>}{canReopen && <Popconfirm title="将该历史选品撤回修改？" description="当前审核状态和分配将清空，历史审核记录会保留；修改后需要重新提交。" onConfirm={() => onReopen(product)}><Button type="primary">修改并重新提交</Button></Popconfirm>}{canReview && <Button type="primary" icon={<SafetyCertificateOutlined />} onClick={() => onReview(product)}>开始审核</Button>}{canObject && <Button type="primary" icon={<ExclamationCircleOutlined />} onClick={() => onObjection(product)}>提交异议</Button>}</div>}
     </Drawer>

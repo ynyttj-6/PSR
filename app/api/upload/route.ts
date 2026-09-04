@@ -5,7 +5,8 @@ import { ApiError, handleApiError, ok } from "@/lib/api/response";
 import { removeStoredFile, storeFile, validateFileContent } from "@/lib/self-hosted/storage";
 
 const allowedTypes = new Set(["image/jpeg", "image/png", "application/pdf"]);
-const attachmentTypes = new Set(["product_image", "competitor_screenshot", "data_screenshot", "supplier_info"]);
+const attachmentTypes = new Set(["product_image", "competitor_screenshot", "data_screenshot", "supplier_info", "design_mockup", "sample_photo", "purchase_order", "shipment_proof", "listing_photo"]);
+const developmentAttachmentTypes = new Set(["design_mockup", "sample_photo", "purchase_order", "shipment_proof", "listing_photo"]);
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 export async function POST(request: Request) {
@@ -24,10 +25,14 @@ export async function POST(request: Request) {
     if (!validateFileContent(file.name, file.type, bytes)) throw new ApiError(400, "文件扩展名、MIME 或内容签名不匹配");
 
     const db = getPrisma();
-    const product = await db.product.findUnique({ where: { id: productId }, include: { _count: { select: { attachments: true } } } });
+    const product = await db.product.findUnique({ where: { id: productId }, include: { _count: { select: { attachments: true } }, reviews: { select: { reviewerId: true } }, developmentTracks: { where: { frozenAt: null }, orderBy: { revision: "desc" }, take: 1, select: { assigneeId: true } } } });
     if (!product) throw new ApiError(404, "选品不存在");
-    if (!canModifyProduct(user, product)) throw new ApiError(403, "无权为该选品上传附件");
-    if (product._count.attachments >= 20) throw new ApiError(409, "每个选品最多上传 20 个附件");
+    const isDevelopmentAttachment = developmentAttachmentTypes.has(attachmentType);
+    const canUploadDevelopment = user.role === "admin"
+      || (user.role === "developer" && (product.submitterId === user.id || product.developmentTracks[0]?.assigneeId === user.id))
+      || (user.role === "operator" && (product.reviewerId === user.id || product.reviews.some((review) => review.reviewerId === user.id)));
+    if (isDevelopmentAttachment ? !canUploadDevelopment : !canModifyProduct(user, product)) throw new ApiError(403, "无权为该选品上传附件");
+    if (product._count.attachments >= 40) throw new ApiError(409, "每个选品最多上传 40 个附件");
     if (objectionId) {
       const objection = await db.objection.findFirst({ where: { id: objectionId, productId } });
       if (!objection) throw new ApiError(400, "异议记录与选品不匹配");
@@ -36,7 +41,7 @@ export async function POST(request: Request) {
     const stored = await storeFile(productId, file.name, bytes).catch(() => { throw new ApiError(500, "附件写入本机存储失败"); });
 
     try {
-      const attachment = await db.attachment.create({ data: { productId, uploaderId: user.id, objectionId, attachmentType: attachmentType as "product_image" | "competitor_screenshot" | "data_screenshot" | "supplier_info", fileName: file.name, filePath: stored.relativePath, fileSize: file.size, fileType: file.type, sha256: stored.sha256 } });
+      const attachment = await db.attachment.create({ data: { productId, uploaderId: user.id, objectionId, attachmentType: attachmentType as "product_image" | "competitor_screenshot" | "data_screenshot" | "supplier_info" | "design_mockup" | "sample_photo" | "purchase_order" | "shipment_proof" | "listing_photo", fileName: file.name, filePath: stored.relativePath, fileSize: file.size, fileType: file.type, sha256: stored.sha256 } });
       await db.auditLog.create({ data: { productId, operatorId: user.id, action: "upload", detail: { attachmentId: attachment.id, fileName: file.name, fileSize: file.size, sha256: stored.sha256 } } });
       return ok({ id: attachment.id, name: attachment.fileName, size: attachment.fileSize, type: attachment.fileType, attachmentType: attachment.attachmentType, objectionId: attachment.objectionId || undefined, path: attachment.filePath }, 201);
     } catch (error) {

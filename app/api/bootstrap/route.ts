@@ -3,12 +3,14 @@ import { requireUser } from "@/lib/api/auth";
 import { handleApiError, ok } from "@/lib/api/response";
 import { productInclude, serializeProduct, serializeUser } from "@/lib/api/serialize";
 import { formatChinaDateTime } from "@/lib/time";
+import { processDevelopmentSlaReminders } from "@/lib/development-reminders";
 
 const INITIAL_NOTICE_LIMIT = 12;
 
 export async function GET() {
   try {
     const currentUser = await requireUser();
+    void processDevelopmentSlaReminders().catch((error) => console.error("development SLA reminder failed", error));
     const db = getPrisma();
     const where = currentUser.role === "operator"
       ? { OR: [{ reviewerId: currentUser.id }, { reviews: { some: { reviewerId: currentUser.id } } }] }
@@ -25,6 +27,10 @@ export async function GET() {
       if (product.reviewerId) visibleUserIds.add(product.reviewerId);
       product.reviews.forEach((review) => visibleUserIds.add(review.reviewerId));
       product.objections.forEach((objection) => visibleUserIds.add(objection.submitterId));
+      product.developmentTracks.forEach((track) => {
+        if (track.assigneeId) visibleUserIds.add(track.assigneeId);
+        track.events.forEach((event) => visibleUserIds.add(event.operatorId));
+      });
     });
     const users = currentUser.role === "admin" ? allUsers : allUsers.filter((user) => visibleUserIds.has(user.id));
     return ok({

@@ -802,6 +802,7 @@ export type ProductWhereInput = {
   objections?: Prisma.ObjectionListRelationFilter
   attachments?: Prisma.AttachmentListRelationFilter
   auditLogs?: Prisma.AuditLogListRelationFilter
+  developmentTracks?: Prisma.DevelopmentTrackListRelationFilter
 }
 
 export type ProductOrderByWithRelationInput = {
@@ -878,6 +879,7 @@ export type ProductOrderByWithRelationInput = {
   objections?: Prisma.ObjectionOrderByRelationAggregateInput
   attachments?: Prisma.AttachmentOrderByRelationAggregateInput
   auditLogs?: Prisma.AuditLogOrderByRelationAggregateInput
+  developmentTracks?: Prisma.DevelopmentTrackOrderByRelationAggregateInput
 }
 
 export type ProductWhereUniqueInput = Prisma.AtLeast<{
@@ -957,6 +959,7 @@ export type ProductWhereUniqueInput = Prisma.AtLeast<{
   objections?: Prisma.ObjectionListRelationFilter
   attachments?: Prisma.AttachmentListRelationFilter
   auditLogs?: Prisma.AuditLogListRelationFilter
+  developmentTracks?: Prisma.DevelopmentTrackListRelationFilter
 }, "id" | "code" | "name">
 
 export type ProductOrderByWithAggregationInput = {
@@ -1179,6 +1182,7 @@ export type ProductCreateInput = {
   objections?: Prisma.ObjectionCreateNestedManyWithoutProductInput
   attachments?: Prisma.AttachmentCreateNestedManyWithoutProductInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutProductInput
+  developmentTracks?: Prisma.DevelopmentTrackCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateInput = {
@@ -1253,6 +1257,7 @@ export type ProductUncheckedCreateInput = {
   objections?: Prisma.ObjectionUncheckedCreateNestedManyWithoutProductInput
   attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutProductInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutProductInput
+  developmentTracks?: Prisma.DevelopmentTrackUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductUpdateInput = {
@@ -1327,6 +1332,7 @@ export type ProductUpdateInput = {
   objections?: Prisma.ObjectionUpdateManyWithoutProductNestedInput
   attachments?: Prisma.AttachmentUpdateManyWithoutProductNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutProductNestedInput
+  developmentTracks?: Prisma.DevelopmentTrackUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateInput = {
@@ -1401,6 +1407,7 @@ export type ProductUncheckedUpdateInput = {
   objections?: Prisma.ObjectionUncheckedUpdateManyWithoutProductNestedInput
   attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutProductNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutProductNestedInput
+  developmentTracks?: Prisma.DevelopmentTrackUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ProductCreateManyInput = {
@@ -2038,6 +2045,20 @@ export type ProductUpdateOneRequiredWithoutObjectionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ProductUpdateToOneWithWhereWithoutObjectionsInput, Prisma.ProductUpdateWithoutObjectionsInput>, Prisma.ProductUncheckedUpdateWithoutObjectionsInput>
 }
 
+export type ProductCreateNestedOneWithoutDevelopmentTracksInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutDevelopmentTracksInput, Prisma.ProductUncheckedCreateWithoutDevelopmentTracksInput>
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutDevelopmentTracksInput
+  connect?: Prisma.ProductWhereUniqueInput
+}
+
+export type ProductUpdateOneRequiredWithoutDevelopmentTracksNestedInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutDevelopmentTracksInput, Prisma.ProductUncheckedCreateWithoutDevelopmentTracksInput>
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutDevelopmentTracksInput
+  upsert?: Prisma.ProductUpsertWithoutDevelopmentTracksInput
+  connect?: Prisma.ProductWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProductUpdateToOneWithWhereWithoutDevelopmentTracksInput, Prisma.ProductUpdateWithoutDevelopmentTracksInput>, Prisma.ProductUncheckedUpdateWithoutDevelopmentTracksInput>
+}
+
 export type ProductCreateNestedOneWithoutAttachmentsInput = {
   create?: Prisma.XOR<Prisma.ProductCreateWithoutAttachmentsInput, Prisma.ProductUncheckedCreateWithoutAttachmentsInput>
   connectOrCreate?: Prisma.ProductCreateOrConnectWithoutAttachmentsInput
@@ -2137,6 +2158,7 @@ export type ProductCreateWithoutSubmitterInput = {
   objections?: Prisma.ObjectionCreateNestedManyWithoutProductInput
   attachments?: Prisma.AttachmentCreateNestedManyWithoutProductInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutProductInput
+  developmentTracks?: Prisma.DevelopmentTrackCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateWithoutSubmitterInput = {
@@ -2210,6 +2232,7 @@ export type ProductUncheckedCreateWithoutSubmitterInput = {
   objections?: Prisma.ObjectionUncheckedCreateNestedManyWithoutProductInput
   attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutProductInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutProductInput
+  developmentTracks?: Prisma.DevelopmentTrackUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductCreateOrConnectWithoutSubmitterInput = {
@@ -2292,6 +2315,7 @@ export type ProductCreateWithoutReviewerInput = {
   objections?: Prisma.ObjectionCreateNestedManyWithoutProductInput
   attachments?: Prisma.AttachmentCreateNestedManyWithoutProductInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutProductInput
+  developmentTracks?: Prisma.DevelopmentTrackCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateWithoutReviewerInput = {
@@ -2365,6 +2389,7 @@ export type ProductUncheckedCreateWithoutReviewerInput = {
   objections?: Prisma.ObjectionUncheckedCreateNestedManyWithoutProductInput
   attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutProductInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutProductInput
+  developmentTracks?: Prisma.DevelopmentTrackUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductCreateOrConnectWithoutReviewerInput = {
@@ -2552,6 +2577,7 @@ export type ProductCreateWithoutReviewsInput = {
   objections?: Prisma.ObjectionCreateNestedManyWithoutProductInput
   attachments?: Prisma.AttachmentCreateNestedManyWithoutProductInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutProductInput
+  developmentTracks?: Prisma.DevelopmentTrackCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateWithoutReviewsInput = {
@@ -2625,6 +2651,7 @@ export type ProductUncheckedCreateWithoutReviewsInput = {
   objections?: Prisma.ObjectionUncheckedCreateNestedManyWithoutProductInput
   attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutProductInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutProductInput
+  developmentTracks?: Prisma.DevelopmentTrackUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductCreateOrConnectWithoutReviewsInput = {
@@ -2714,6 +2741,7 @@ export type ProductUpdateWithoutReviewsInput = {
   objections?: Prisma.ObjectionUpdateManyWithoutProductNestedInput
   attachments?: Prisma.AttachmentUpdateManyWithoutProductNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutProductNestedInput
+  developmentTracks?: Prisma.DevelopmentTrackUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutReviewsInput = {
@@ -2787,6 +2815,7 @@ export type ProductUncheckedUpdateWithoutReviewsInput = {
   objections?: Prisma.ObjectionUncheckedUpdateManyWithoutProductNestedInput
   attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutProductNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutProductNestedInput
+  developmentTracks?: Prisma.DevelopmentTrackUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ProductCreateWithoutObjectionsInput = {
@@ -2860,6 +2889,7 @@ export type ProductCreateWithoutObjectionsInput = {
   reviews?: Prisma.ReviewRoundCreateNestedManyWithoutProductInput
   attachments?: Prisma.AttachmentCreateNestedManyWithoutProductInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutProductInput
+  developmentTracks?: Prisma.DevelopmentTrackCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateWithoutObjectionsInput = {
@@ -2933,6 +2963,7 @@ export type ProductUncheckedCreateWithoutObjectionsInput = {
   reviews?: Prisma.ReviewRoundUncheckedCreateNestedManyWithoutProductInput
   attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutProductInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutProductInput
+  developmentTracks?: Prisma.DevelopmentTrackUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductCreateOrConnectWithoutObjectionsInput = {
@@ -3022,6 +3053,7 @@ export type ProductUpdateWithoutObjectionsInput = {
   reviews?: Prisma.ReviewRoundUpdateManyWithoutProductNestedInput
   attachments?: Prisma.AttachmentUpdateManyWithoutProductNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutProductNestedInput
+  developmentTracks?: Prisma.DevelopmentTrackUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutObjectionsInput = {
@@ -3093,6 +3125,319 @@ export type ProductUncheckedUpdateWithoutObjectionsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reviews?: Prisma.ReviewRoundUncheckedUpdateManyWithoutProductNestedInput
+  attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutProductNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutProductNestedInput
+  developmentTracks?: Prisma.DevelopmentTrackUncheckedUpdateManyWithoutProductNestedInput
+}
+
+export type ProductCreateWithoutDevelopmentTracksInput = {
+  id?: string
+  code: string
+  name: string
+  category?: string | null
+  sourceUrl?: string | null
+  expectedPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  notes?: string | null
+  competitorLink?: string | null
+  competitorAsins?: string | null
+  coreKeyword?: string | null
+  priceRange?: string | null
+  topCompetitorLink?: string | null
+  seasonality?: string | null
+  usageScenario?: string | null
+  iterationPlan?: string | null
+  targetAudience?: string | null
+  certification?: string | null
+  patentStatus?: string | null
+  trademarkStatus?: string | null
+  competitorReviewsAnalysis?: string | null
+  visualUpgradeDirection?: string | null
+  copyrightCheck?: string | null
+  troCheck?: string | null
+  phraseTrademarkCheck?: string | null
+  packaging?: string | null
+  supplyChainAdvantage?: string | null
+  suggestedQuantity?: number | null
+  suggestedPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  minPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  productCostCny?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierName?: string | null
+  moq?: number | null
+  unitPrice?: string | null
+  productionTime?: string | null
+  supplierLink?: string | null
+  supplierRemark?: string | null
+  lengthCm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  widthCm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  heightCm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  weightG?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  volumetricWeightKg?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  billingWeightLb?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fbaSizeTier?: string | null
+  fbaFee?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  commissionRate?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exchangeRate?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  shippingCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  profitMargin?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  profitAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  inventoryQuantity?: number | null
+  inventoryValue?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalDecision?: $Enums.Decision | null
+  launchDate?: Date | string | null
+  rejectionReason?: string | null
+  firstBatchQuantity?: number | null
+  marketAnalysis?: string | null
+  competitivenessAnalysis?: string | null
+  alternativeSuggestions?: string | null
+  status?: $Enums.ProductStatus
+  revision?: number
+  submitTime?: Date | string
+  assignTime?: Date | string | null
+  latestReviewTime?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  submitter: Prisma.UserCreateNestedOneWithoutSubmissionsInput
+  reviewer?: Prisma.UserCreateNestedOneWithoutAssignmentsInput
+  reviews?: Prisma.ReviewRoundCreateNestedManyWithoutProductInput
+  objections?: Prisma.ObjectionCreateNestedManyWithoutProductInput
+  attachments?: Prisma.AttachmentCreateNestedManyWithoutProductInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutProductInput
+}
+
+export type ProductUncheckedCreateWithoutDevelopmentTracksInput = {
+  id?: string
+  code: string
+  name: string
+  category?: string | null
+  sourceUrl?: string | null
+  expectedPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  notes?: string | null
+  competitorLink?: string | null
+  competitorAsins?: string | null
+  coreKeyword?: string | null
+  priceRange?: string | null
+  topCompetitorLink?: string | null
+  seasonality?: string | null
+  usageScenario?: string | null
+  iterationPlan?: string | null
+  targetAudience?: string | null
+  certification?: string | null
+  patentStatus?: string | null
+  trademarkStatus?: string | null
+  competitorReviewsAnalysis?: string | null
+  visualUpgradeDirection?: string | null
+  copyrightCheck?: string | null
+  troCheck?: string | null
+  phraseTrademarkCheck?: string | null
+  packaging?: string | null
+  supplyChainAdvantage?: string | null
+  suggestedQuantity?: number | null
+  suggestedPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  minPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  productCostCny?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierName?: string | null
+  moq?: number | null
+  unitPrice?: string | null
+  productionTime?: string | null
+  supplierLink?: string | null
+  supplierRemark?: string | null
+  lengthCm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  widthCm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  heightCm?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  weightG?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  volumetricWeightKg?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  billingWeightLb?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fbaSizeTier?: string | null
+  fbaFee?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  commissionRate?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  exchangeRate?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  shippingCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  profitMargin?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  profitAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  inventoryQuantity?: number | null
+  inventoryValue?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalDecision?: $Enums.Decision | null
+  launchDate?: Date | string | null
+  rejectionReason?: string | null
+  firstBatchQuantity?: number | null
+  marketAnalysis?: string | null
+  competitivenessAnalysis?: string | null
+  alternativeSuggestions?: string | null
+  submitterId: string
+  reviewerId?: string | null
+  status?: $Enums.ProductStatus
+  revision?: number
+  submitTime?: Date | string
+  assignTime?: Date | string | null
+  latestReviewTime?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  reviews?: Prisma.ReviewRoundUncheckedCreateNestedManyWithoutProductInput
+  objections?: Prisma.ObjectionUncheckedCreateNestedManyWithoutProductInput
+  attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutProductInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutProductInput
+}
+
+export type ProductCreateOrConnectWithoutDevelopmentTracksInput = {
+  where: Prisma.ProductWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProductCreateWithoutDevelopmentTracksInput, Prisma.ProductUncheckedCreateWithoutDevelopmentTracksInput>
+}
+
+export type ProductUpsertWithoutDevelopmentTracksInput = {
+  update: Prisma.XOR<Prisma.ProductUpdateWithoutDevelopmentTracksInput, Prisma.ProductUncheckedUpdateWithoutDevelopmentTracksInput>
+  create: Prisma.XOR<Prisma.ProductCreateWithoutDevelopmentTracksInput, Prisma.ProductUncheckedCreateWithoutDevelopmentTracksInput>
+  where?: Prisma.ProductWhereInput
+}
+
+export type ProductUpdateToOneWithWhereWithoutDevelopmentTracksInput = {
+  where?: Prisma.ProductWhereInput
+  data: Prisma.XOR<Prisma.ProductUpdateWithoutDevelopmentTracksInput, Prisma.ProductUncheckedUpdateWithoutDevelopmentTracksInput>
+}
+
+export type ProductUpdateWithoutDevelopmentTracksInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  expectedPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  competitorLink?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  competitorAsins?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coreKeyword?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  priceRange?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  topCompetitorLink?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  seasonality?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  usageScenario?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  iterationPlan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  targetAudience?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  certification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  patentStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  trademarkStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  competitorReviewsAnalysis?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  visualUpgradeDirection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  copyrightCheck?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  troCheck?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phraseTrademarkCheck?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  packaging?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplyChainAdvantage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  suggestedQuantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  suggestedPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  minPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  productCostCny?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  moq?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productionTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplierLink?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplierRemark?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lengthCm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  widthCm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  heightCm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  weightG?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  volumetricWeightKg?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  billingWeightLb?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fbaSizeTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fbaFee?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  commissionRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exchangeRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shippingCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  profitMargin?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  profitAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  inventoryQuantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  inventoryValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalDecision?: Prisma.NullableEnumDecisionFieldUpdateOperationsInput | $Enums.Decision | null
+  launchDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  firstBatchQuantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  marketAnalysis?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  competitivenessAnalysis?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  alternativeSuggestions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
+  revision?: Prisma.IntFieldUpdateOperationsInput | number
+  submitTime?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  assignTime?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  latestReviewTime?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submitter?: Prisma.UserUpdateOneRequiredWithoutSubmissionsNestedInput
+  reviewer?: Prisma.UserUpdateOneWithoutAssignmentsNestedInput
+  reviews?: Prisma.ReviewRoundUpdateManyWithoutProductNestedInput
+  objections?: Prisma.ObjectionUpdateManyWithoutProductNestedInput
+  attachments?: Prisma.AttachmentUpdateManyWithoutProductNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutProductNestedInput
+}
+
+export type ProductUncheckedUpdateWithoutDevelopmentTracksInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  expectedPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  competitorLink?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  competitorAsins?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coreKeyword?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  priceRange?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  topCompetitorLink?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  seasonality?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  usageScenario?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  iterationPlan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  targetAudience?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  certification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  patentStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  trademarkStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  competitorReviewsAnalysis?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  visualUpgradeDirection?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  copyrightCheck?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  troCheck?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phraseTrademarkCheck?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  packaging?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplyChainAdvantage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  suggestedQuantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  suggestedPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  minPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  productCostCny?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  supplierName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  moq?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  unitPrice?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productionTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplierLink?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplierRemark?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lengthCm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  widthCm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  heightCm?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  weightG?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  volumetricWeightKg?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  billingWeightLb?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  fbaSizeTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fbaFee?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  commissionRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  exchangeRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  shippingCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  profitMargin?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  profitAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  inventoryQuantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  inventoryValue?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  finalDecision?: Prisma.NullableEnumDecisionFieldUpdateOperationsInput | $Enums.Decision | null
+  launchDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  firstBatchQuantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  marketAnalysis?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  competitivenessAnalysis?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  alternativeSuggestions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  submitterId?: Prisma.StringFieldUpdateOperationsInput | string
+  reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumProductStatusFieldUpdateOperationsInput | $Enums.ProductStatus
+  revision?: Prisma.IntFieldUpdateOperationsInput | number
+  submitTime?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  assignTime?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  latestReviewTime?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reviews?: Prisma.ReviewRoundUncheckedUpdateManyWithoutProductNestedInput
+  objections?: Prisma.ObjectionUncheckedUpdateManyWithoutProductNestedInput
   attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutProductNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutProductNestedInput
 }
@@ -3168,6 +3513,7 @@ export type ProductCreateWithoutAttachmentsInput = {
   reviews?: Prisma.ReviewRoundCreateNestedManyWithoutProductInput
   objections?: Prisma.ObjectionCreateNestedManyWithoutProductInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutProductInput
+  developmentTracks?: Prisma.DevelopmentTrackCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateWithoutAttachmentsInput = {
@@ -3241,6 +3587,7 @@ export type ProductUncheckedCreateWithoutAttachmentsInput = {
   reviews?: Prisma.ReviewRoundUncheckedCreateNestedManyWithoutProductInput
   objections?: Prisma.ObjectionUncheckedCreateNestedManyWithoutProductInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutProductInput
+  developmentTracks?: Prisma.DevelopmentTrackUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductCreateOrConnectWithoutAttachmentsInput = {
@@ -3330,6 +3677,7 @@ export type ProductUpdateWithoutAttachmentsInput = {
   reviews?: Prisma.ReviewRoundUpdateManyWithoutProductNestedInput
   objections?: Prisma.ObjectionUpdateManyWithoutProductNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutProductNestedInput
+  developmentTracks?: Prisma.DevelopmentTrackUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutAttachmentsInput = {
@@ -3403,6 +3751,7 @@ export type ProductUncheckedUpdateWithoutAttachmentsInput = {
   reviews?: Prisma.ReviewRoundUncheckedUpdateManyWithoutProductNestedInput
   objections?: Prisma.ObjectionUncheckedUpdateManyWithoutProductNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutProductNestedInput
+  developmentTracks?: Prisma.DevelopmentTrackUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ProductCreateWithoutAuditLogsInput = {
@@ -3476,6 +3825,7 @@ export type ProductCreateWithoutAuditLogsInput = {
   reviews?: Prisma.ReviewRoundCreateNestedManyWithoutProductInput
   objections?: Prisma.ObjectionCreateNestedManyWithoutProductInput
   attachments?: Prisma.AttachmentCreateNestedManyWithoutProductInput
+  developmentTracks?: Prisma.DevelopmentTrackCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateWithoutAuditLogsInput = {
@@ -3549,6 +3899,7 @@ export type ProductUncheckedCreateWithoutAuditLogsInput = {
   reviews?: Prisma.ReviewRoundUncheckedCreateNestedManyWithoutProductInput
   objections?: Prisma.ObjectionUncheckedCreateNestedManyWithoutProductInput
   attachments?: Prisma.AttachmentUncheckedCreateNestedManyWithoutProductInput
+  developmentTracks?: Prisma.DevelopmentTrackUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductCreateOrConnectWithoutAuditLogsInput = {
@@ -3638,6 +3989,7 @@ export type ProductUpdateWithoutAuditLogsInput = {
   reviews?: Prisma.ReviewRoundUpdateManyWithoutProductNestedInput
   objections?: Prisma.ObjectionUpdateManyWithoutProductNestedInput
   attachments?: Prisma.AttachmentUpdateManyWithoutProductNestedInput
+  developmentTracks?: Prisma.DevelopmentTrackUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutAuditLogsInput = {
@@ -3711,6 +4063,7 @@ export type ProductUncheckedUpdateWithoutAuditLogsInput = {
   reviews?: Prisma.ReviewRoundUncheckedUpdateManyWithoutProductNestedInput
   objections?: Prisma.ObjectionUncheckedUpdateManyWithoutProductNestedInput
   attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutProductNestedInput
+  developmentTracks?: Prisma.DevelopmentTrackUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ProductCreateManySubmitterInput = {
@@ -3922,6 +4275,7 @@ export type ProductUpdateWithoutSubmitterInput = {
   objections?: Prisma.ObjectionUpdateManyWithoutProductNestedInput
   attachments?: Prisma.AttachmentUpdateManyWithoutProductNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutProductNestedInput
+  developmentTracks?: Prisma.DevelopmentTrackUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutSubmitterInput = {
@@ -3995,6 +4349,7 @@ export type ProductUncheckedUpdateWithoutSubmitterInput = {
   objections?: Prisma.ObjectionUncheckedUpdateManyWithoutProductNestedInput
   attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutProductNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutProductNestedInput
+  developmentTracks?: Prisma.DevelopmentTrackUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateManyWithoutSubmitterInput = {
@@ -4137,6 +4492,7 @@ export type ProductUpdateWithoutReviewerInput = {
   objections?: Prisma.ObjectionUpdateManyWithoutProductNestedInput
   attachments?: Prisma.AttachmentUpdateManyWithoutProductNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutProductNestedInput
+  developmentTracks?: Prisma.DevelopmentTrackUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutReviewerInput = {
@@ -4210,6 +4566,7 @@ export type ProductUncheckedUpdateWithoutReviewerInput = {
   objections?: Prisma.ObjectionUncheckedUpdateManyWithoutProductNestedInput
   attachments?: Prisma.AttachmentUncheckedUpdateManyWithoutProductNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutProductNestedInput
+  developmentTracks?: Prisma.DevelopmentTrackUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateManyWithoutReviewerInput = {
@@ -4291,6 +4648,7 @@ export type ProductCountOutputType = {
   objections: number
   attachments: number
   auditLogs: number
+  developmentTracks: number
 }
 
 export type ProductCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -4298,6 +4656,7 @@ export type ProductCountOutputTypeSelect<ExtArgs extends runtime.Types.Extension
   objections?: boolean | ProductCountOutputTypeCountObjectionsArgs
   attachments?: boolean | ProductCountOutputTypeCountAttachmentsArgs
   auditLogs?: boolean | ProductCountOutputTypeCountAuditLogsArgs
+  developmentTracks?: boolean | ProductCountOutputTypeCountDevelopmentTracksArgs
 }
 
 /**
@@ -4336,6 +4695,13 @@ export type ProductCountOutputTypeCountAttachmentsArgs<ExtArgs extends runtime.T
  */
 export type ProductCountOutputTypeCountAuditLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.AuditLogWhereInput
+}
+
+/**
+ * ProductCountOutputType without action
+ */
+export type ProductCountOutputTypeCountDevelopmentTracksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DevelopmentTrackWhereInput
 }
 
 
@@ -4413,6 +4779,7 @@ export type ProductSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   objections?: boolean | Prisma.Product$objectionsArgs<ExtArgs>
   attachments?: boolean | Prisma.Product$attachmentsArgs<ExtArgs>
   auditLogs?: boolean | Prisma.Product$auditLogsArgs<ExtArgs>
+  developmentTracks?: boolean | Prisma.Product$developmentTracksArgs<ExtArgs>
   _count?: boolean | Prisma.ProductCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["product"]>
 
@@ -4638,6 +5005,7 @@ export type ProductInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   objections?: boolean | Prisma.Product$objectionsArgs<ExtArgs>
   attachments?: boolean | Prisma.Product$attachmentsArgs<ExtArgs>
   auditLogs?: boolean | Prisma.Product$auditLogsArgs<ExtArgs>
+  developmentTracks?: boolean | Prisma.Product$developmentTracksArgs<ExtArgs>
   _count?: boolean | Prisma.ProductCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ProductIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -4658,6 +5026,7 @@ export type $ProductPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     objections: Prisma.$ObjectionPayload<ExtArgs>[]
     attachments: Prisma.$AttachmentPayload<ExtArgs>[]
     auditLogs: Prisma.$AuditLogPayload<ExtArgs>[]
+    developmentTracks: Prisma.$DevelopmentTrackPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -5127,6 +5496,7 @@ export interface Prisma__ProductClient<T, Null = never, ExtArgs extends runtime.
   objections<T extends Prisma.Product$objectionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$objectionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ObjectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   attachments<T extends Prisma.Product$attachmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$attachmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AttachmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   auditLogs<T extends Prisma.Product$auditLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$auditLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AuditLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  developmentTracks<T extends Prisma.Product$developmentTracksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$developmentTracksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DevelopmentTrackPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -5734,6 +6104,30 @@ export type Product$auditLogsArgs<ExtArgs extends runtime.Types.Extensions.Inter
   take?: number
   skip?: number
   distinct?: Prisma.AuditLogScalarFieldEnum | Prisma.AuditLogScalarFieldEnum[]
+}
+
+/**
+ * Product.developmentTracks
+ */
+export type Product$developmentTracksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DevelopmentTrack
+   */
+  select?: Prisma.DevelopmentTrackSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DevelopmentTrack
+   */
+  omit?: Prisma.DevelopmentTrackOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DevelopmentTrackInclude<ExtArgs> | null
+  where?: Prisma.DevelopmentTrackWhereInput
+  orderBy?: Prisma.DevelopmentTrackOrderByWithRelationInput | Prisma.DevelopmentTrackOrderByWithRelationInput[]
+  cursor?: Prisma.DevelopmentTrackWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DevelopmentTrackScalarFieldEnum | Prisma.DevelopmentTrackScalarFieldEnum[]
 }
 
 /**

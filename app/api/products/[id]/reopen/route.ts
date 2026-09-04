@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/api/auth";
 import { ApiError, handleApiError, ok } from "@/lib/api/response";
 import { productInclude, serializeProduct } from "@/lib/api/serialize";
 import { notifyUser } from "@/lib/feishu/notify";
+import { freezeDevelopmentTrackForRevision } from "@/lib/development";
 
 export async function POST(_: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -16,6 +17,7 @@ export async function POST(_: Request, { params }: { params: Promise<{ id: strin
 
     const previousReviewerId = existing.reviewerId;
     const product = await db.$transaction(async (tx) => {
+      await freezeDevelopmentTrackForRevision(tx, existing, developer.id, "开发人员撤回选品并准备重新提交，冻结旧版本开发进度");
       const updated = await tx.product.update({
         where: { id },
         data: {
