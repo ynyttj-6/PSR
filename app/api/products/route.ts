@@ -6,6 +6,7 @@ import { ApiError, handleApiError, ok } from "@/lib/api/response";
 import { productInclude, serializeProduct } from "@/lib/api/serialize";
 import { formatChinaDateCode } from "@/lib/time";
 import { productData } from "@/lib/api/product-data";
+import { autoAssignSubmittedProduct } from "@/lib/assignment";
 import type { ProductStatus } from "@/lib/generated/prisma/client";
 
 const productStatuses = new Set<ProductStatus>(["draft", "pending_assign", "pending_review", "approved", "rejected", "returned", "redevelop", "objection_pending"]);
@@ -39,11 +40,14 @@ export async function POST(request: Request) {
     const duplicate = await db.product.findUnique({ where: { name: fields.name }, select: { id: true } });
     if (duplicate) throw new ApiError(409, "该产品名称已存在，请确认是否重复开品");
     const code = `PSR-${formatChinaDateCode()}-${randomUUID().slice(0, 6).toUpperCase()}`;
-    const product = await db.$transaction(async (tx) => {
+    let product = await db.$transaction(async (tx) => {
       const created = await tx.product.create({ data: { ...productData(fields), name: fields.name, category: fields.category || null, status: action === "draft" ? "draft" : "pending_assign", submitterId: user.id, code }, include: productInclude });
       await tx.auditLog.create({ data: { productId: created.id, operatorId: user.id, action: action === "draft" ? "save_draft" : "submit", detail: { code, name: input.name } } });
       return created;
     });
+    if (action === "submit" && await autoAssignSubmittedProduct(product.id, user.id)) {
+      product = await db.product.findUniqueOrThrow({ where: { id: product.id }, include: productInclude });
+    }
     return ok(serializeProduct(product), 201);
   } catch (error) { return handleApiError(error); }
 }

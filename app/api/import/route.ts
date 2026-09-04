@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/api/auth";
 import { importSchema } from "@/lib/api/schemas";
 import { ApiError, handleApiError, ok } from "@/lib/api/response";
 import { formatChinaDateCode, parseChinaDateTime } from "@/lib/time";
+import { assignPendingProducts, isAutoAssignmentEnabled } from "@/lib/assignment";
 
 const text = (value: unknown) => value == null ? "" : String(value).trim();
 
@@ -15,6 +16,7 @@ export async function POST(request: Request) {
     const defaultSubmitter = users.find((user) => user.role === "developer") || admin;
     let imported = 0;
     let duplicates = 0;
+    const pendingImportedIds: string[] = [];
 
     for (const [index, row] of rows.entries()) {
       const name = text(row["表格名称"] || row["产品名称"]);
@@ -37,9 +39,13 @@ export async function POST(request: Request) {
         assignTime: reviewer ? new Date() : null,
       } });
       await db.auditLog.create({ data: { productId: product.id, operatorId: admin.id, action: "import", detail: { sourceRow: index + 2, original: JSON.parse(JSON.stringify(row)) } } });
+      if (!reviewer) pendingImportedIds.push(product.id);
       imported += 1;
     }
     if (!imported && duplicates === rows.length) throw new ApiError(409, "所有记录均已存在，未导入新数据");
-    return ok({ imported, duplicates, skipped: rows.length - imported - duplicates });
+    const autoAssigned = await isAutoAssignmentEnabled()
+      ? (await assignPendingProducts(pendingImportedIds, admin.id, "import")).length
+      : 0;
+    return ok({ imported, duplicates, skipped: rows.length - imported - duplicates, autoAssigned });
   } catch (error) { return handleApiError(error); }
 }

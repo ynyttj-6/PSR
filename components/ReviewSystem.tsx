@@ -1069,13 +1069,13 @@ function AssignPage(ctx: PageContext) {
   const autoAssign = async () => {
     if (!pending.length || !operators.length) return;
     try {
-      await apiRequest("/api/products/batch-assign", { method: "POST" }); await reloadProduction();
-      setSelected([]); appMessage.success(`已按轮询规则分配 ${pending.length} 项选品`);
+      const result = await apiRequest<{ count: number }>("/api/products/batch-assign", { method: "POST" }); await reloadProduction();
+      setSelected([]); appMessage.success(`已按运营负载智能分配 ${result.count} 项选品`);
     } catch (error) { if (error instanceof Error) appMessage.error(error.message); }
   };
   return (
     <>
-      <PageHeading title="分配管理" description="分配新提交的选品，并管理处理中选品的审核负责人" extra={<Button icon={<SwapOutlined />} onClick={autoAssign} disabled={!pending.length}>一键轮询分配</Button>} />
+      <PageHeading title="分配管理" description="分配新提交的选品，并管理处理中选品的审核负责人" extra={<Button icon={<SwapOutlined />} onClick={autoAssign} disabled={!pending.length}>一键智能分配</Button>} />
       <Row gutter={[16, 16]} className="summary-strip">
         <Col span={6}><Card><Statistic title="等待分配" value={pending.length} prefix={<ClockCircleOutlined />} /></Card></Col>
         <Col span={6}><Card><Statistic title="已分配处理中" value={assigned.length} prefix={<SafetyCertificateOutlined />} /></Card></Col>
@@ -1084,7 +1084,7 @@ function AssignPage(ctx: PageContext) {
       </Row>
       <Card>
         <Tabs activeKey={queue} onChange={(value) => { setQueue(value); setSelected([]); }} items={[{ key: "pending", label: <Badge count={pending.length} offset={[10, -2]}>待分配队列</Badge> }, { key: "assigned", label: <Badge count={assigned.length} offset={[10, -2]}>已分配队列</Badge> }]} />
-        {queue === "pending" && <div className="table-toolbar"><Text type="secondary">选择待分配选品后可使用一键轮询分配</Text><Text type="secondary">已选择 {selected.length} 项</Text></div>}
+        {queue === "pending" && <div className="table-toolbar"><Text type="secondary">按当前待审量、近 7 日平均审核量由少到多智能分配</Text><Text type="secondary">已选择 {selected.length} 项</Text></div>}
         <Table rowKey="id" rowSelection={queue === "pending" ? { selectedRowKeys: selected, onChange: setSelected } : undefined} dataSource={data} columns={productColumns(state.users, setSelectedProduct, setAssignProduct, queue === "pending" ? "分配" : "更改审核人")} pagination={{ pageSize: 8, showSizeChanger: false }} locale={{ emptyText: <Empty description={queue === "pending" ? "所有选品均已分配" : "暂无已分配且处理中的选品"} /> }} />
       </Card>
     </>
@@ -1293,6 +1293,7 @@ function ImportPage(ctx: PageContext) {
   const [step, setStep] = useState(0);
   const [rows, setRows] = useState<Record<string, string>[]>([]);
   const [fileName, setFileName] = useState("");
+  const [importResult, setImportResult] = useState<{ imported: number; duplicates: number; autoAssigned: number } | null>(null);
   const parseFile: UploadProps["beforeUpload"] = async (file) => {
     try {
       let parsed: Record<string, string>[] = [];
@@ -1315,8 +1316,8 @@ function ImportPage(ctx: PageContext) {
   };
   const importRows = async () => {
     try {
-      const result = await apiRequest<{ imported: number; duplicates: number }>("/api/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows }) });
-      await ctx.reloadProduction(); setStep(2); appMessage.success(`成功导入 ${result.imported} 条，跳过重复 ${result.duplicates} 条`);
+      const result = await apiRequest<{ imported: number; duplicates: number; autoAssigned: number }>("/api/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows }) });
+      await ctx.reloadProduction(); setImportResult(result); setStep(2); appMessage.success(`成功导入 ${result.imported} 条，跳过重复 ${result.duplicates} 条${result.autoAssigned ? `，自动分配 ${result.autoAssigned} 条` : ""}`);
     } catch (error) { if (error instanceof Error) appMessage.error(error.message); }
   };
   return (
@@ -1325,7 +1326,7 @@ function ImportPage(ctx: PageContext) {
       <Card><Steps current={step} items={[{ title: "上传文件" }, { title: "字段映射与预览" }, { title: "完成导入" }]} className="import-steps" />
         {step === 0 && <Upload.Dragger beforeUpload={parseFile} accept=".xlsx,.csv" showUploadList={false} className="import-dragger"><p className="ant-upload-drag-icon"><FileExcelOutlined /></p><Title level={4}>拖拽 Excel 文件至此，或点击选择</Title><Text type="secondary">支持 .xlsx、.csv，首行需为字段标题</Text></Upload.Dragger>}
         {step === 1 && <div><Alert type="success" showIcon message={`已读取 ${fileName}`} description={`共解析 ${rows.length} 行数据。系统已自动匹配“产品名称、开发人员、运营分配、审核状态”等字段。`} /><div className="mapping-row"><Tag color="blue">表格名称</Tag><SwapOutlined /><Tag color="green">产品名称</Tag><Tag color="blue">开发人员</Tag><SwapOutlined /><Tag color="green">提交人</Tag><Tag color="blue">运营分配</Tag><SwapOutlined /><Tag color="green">审核人</Tag></div><Table size="small" scroll={{ x: 900 }} dataSource={rows.slice(0, 8).map((row, index) => ({ ...row, key: index }))} columns={Object.keys(rows[0] || { "产品名称": "" }).slice(0, 7).map((key) => ({ title: key, dataIndex: key, ellipsis: true, width: 140 }))} pagination={false} /><div className="import-actions"><Button icon={<LeftOutlined />} onClick={() => setStep(0)}>重新上传</Button><Button type="primary" onClick={importRows}>确认导入 {rows.length} 条</Button></div></div>}
-        {step === 2 && <div className="success-state"><CheckCircleFilled /><Title level={3}>数据导入完成</Title><Paragraph>成功导入 {rows.length} 条选品记录，已进入待分配队列。</Paragraph><Button type="primary" onClick={() => { setStep(0); setRows([]); }}>继续导入</Button></div>}
+        {step === 2 && <div className="success-state"><CheckCircleFilled /><Title level={3}>数据导入完成</Title><Paragraph>成功导入 {importResult?.imported || 0} 条选品记录；{importResult?.autoAssigned ? `其中 ${importResult.autoAssigned} 条已按运营负载自动分配` : "未指定审核人的记录已进入待分配队列"}。</Paragraph><Button type="primary" onClick={() => { setStep(0); setRows([]); setImportResult(null); }}>继续导入</Button></div>}
       </Card>
     </>
   );
@@ -1365,8 +1366,59 @@ function SelfHostedStatus() {
   </Card>;
 }
 
+type AssignmentSettings = {
+  enabled: boolean;
+  assignedCount: number;
+  operators: Array<{ id: string; name: string; pendingReviewCount: number; reviewedLast7Days: number; averageDailyReviews: number }>;
+};
+
+function AssignmentRules({ reloadProduction, appMessage }: { reloadProduction: () => Promise<void>; appMessage: PageContext["appMessage"] }) {
+  const [settings, setSettings] = useState<AssignmentSettings | null>(null);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const load = () => apiRequest<AssignmentSettings>("/api/settings/assignment", { cache: "no-store" }).then((data) => { setSettings(data); setError(""); }).catch((caught) => setError(caught instanceof Error ? caught.message : "分配设置读取失败"));
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const toggle = async (enabled: boolean) => {
+    setSaving(true);
+    try {
+      const next = await apiRequest<AssignmentSettings>("/api/settings/assignment", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled }) });
+      setSettings(next);
+      await reloadProduction();
+      appMessage.success(enabled ? `自动分配已开启${next.assignedCount ? `，并分配了 ${next.assignedCount} 项待办` : ""}` : "自动分配已关闭");
+    } catch (caught) {
+      appMessage.error(caught instanceof Error ? caught.message : "自动分配设置保存失败");
+    } finally { setSaving(false); }
+  };
+  return <Card title="审核任务分配规则" extra={<Space><Text strong>自动分配</Text><Switch checked={settings?.enabled || false} loading={saving} disabled={!settings} onChange={toggle} /></Space>} loading={!settings && !error}>
+    {error && <Alert type="error" showIcon message="无法读取分配设置" description={error} action={<Button size="small" onClick={load}>重试</Button>} />}
+    {settings && <>
+      <Alert
+        type={settings.enabled ? "success" : "info"}
+        showIcon
+        title={settings.enabled ? "自动分配已开启" : "当前使用人工分配"}
+        description={settings.enabled ? "新提交或重新提交的选品会立即分配给在岗运营；开启时，系统也会自动处理已有待分配队列。" : "关闭时，新提交选品进入待分配队列，管理员仍可逐项分配或执行一键智能分配。"}
+      />
+      <Descriptions bordered size="small" column={1} style={{ marginTop: 16 }} items={[
+        { key: "priority1", label: "第一优先级", children: "当前待审任务量，由少到多" },
+        { key: "priority2", label: "第二优先级", children: "近 7 日平均每日审核数量，由少到多" },
+        { key: "tie", label: "并列规则", children: "两项相同时按姓名和用户 ID 稳定排序；每分配一项后立即更新待审量再选择下一人" },
+      ]} />
+      <Title level={5} style={{ marginTop: 20 }}>当前运营负载</Title>
+      {settings.operators.length ? <Table rowKey="id" size="small" pagination={false} dataSource={settings.operators} columns={[
+        { title: "分配顺序", width: 90, render: (_: unknown, __: unknown, index: number) => index + 1 },
+        { title: "运营人员", dataIndex: "name" },
+        { title: "当前待审任务", dataIndex: "pendingReviewCount", width: 140 },
+        { title: "近 7 日审核数", dataIndex: "reviewedLast7Days", width: 140 },
+        { title: "近 7 日平均每日审核", dataIndex: "averageDailyReviews", width: 180, render: (value: number) => `${value.toFixed(2)} 项/日` },
+      ]} /> : <Alert type="warning" showIcon message="没有可参与分配的在岗运营人员" description="请先在用户管理中启用至少一名运营人员。" />}
+      <Divider />
+      <Paragraph type="secondary">运营审核不通过后的跨人复核规则保持不变：系统优先转交未参与过该选品审核的其他在岗运营，最多自动轮转 2 次。</Paragraph>
+    </>}
+  </Card>;
+}
+
 function SettingsPage(ctx: PageContext) {
-  const { state, appMessage } = ctx;
+  const { state, appMessage, reloadProduction } = ctx;
   return (
     <>
       <PageHeading title="系统设置" description="配置飞书应用、通知模板与自动分配规则" />
@@ -1374,7 +1426,7 @@ function SettingsPage(ctx: PageContext) {
         { key: "runtime", label: "本机运行状态", children: <SelfHostedStatus /> },
         { key: "feishu", label: "飞书集成", children: <Card title="可选飞书通知"><Alert title="飞书不是核心依赖" description="在服务器环境变量中配置 FEISHU_APP_ID、FEISHU_APP_SECRET 后生效；留空时不访问外网，站内通知仍会完整记录。凭据不会在页面中回显或保存。" type="info" showIcon /><Paragraph style={{ marginTop: 16 }}>管理员可在服务器运行 <Text code>npm run feishu:check</Text> 和 <Text code>npm run feishu:test</Text> 验证连接。</Paragraph></Card> },
         { key: "notify", label: "通知规则", children: <Card title="固定业务通知"><Alert type="success" showIcon message="站内通知始终开启" description="分配、审核、异议和复审事件均写入本机 SQLite；配置飞书后会额外尝试发送卡片消息。" /></Card> },
-        { key: "assign", label: "分配规则", children: <Card title="人工、轮询与不通过自动转交"><Paragraph>管理员可逐项选择审核人，也可在“分配管理”中执行一键轮询分配。运营审核不通过后，系统会自动转交其他在岗运营继续复核，最多自动轮转 2 次；第三轮或无其他运营可分配时形成最终不通过。</Paragraph></Card> },
+        { key: "assign", label: "分配规则", children: <AssignmentRules reloadProduction={reloadProduction} appMessage={appMessage} /> },
         { key: "logs", label: `通知日志 (${state.notices.length})`, children: <Card title="最近通知"><Table rowKey="id" dataSource={state.notices} pagination={false} columns={[{ title: "时间", dataIndex: "time", width: 160 }, { title: "事件", dataIndex: "event", width: 120 }, { title: "接收人", dataIndex: "target", width: 100 }, { title: "通知内容", dataIndex: "content" }, { title: "状态", dataIndex: "success", width: 90, render: (value) => <Badge status={value ? "success" : "error"} text={value ? "成功" : "失败"} /> }]} /></Card> },
       ]} />
     </>

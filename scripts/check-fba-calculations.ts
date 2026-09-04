@@ -1,4 +1,4 @@
-const assert: typeof import("node:assert/strict") = require("node:assert/strict");
+const fbaAssert: typeof import("node:assert/strict") = require("node:assert/strict");
 const calculationModule: typeof import("../lib/product-calculations") = require("../lib/product-calculations.ts");
 const { calculateFbaFee, calculateProductEconomics } = calculationModule;
 
@@ -11,7 +11,7 @@ function check(
 ) {
   const actual = calculateFbaFee(input);
   for (const [key, expectedValue] of Object.entries(expected)) {
-    assert.deepEqual(actual[key as keyof typeof actual], expectedValue, `${name}: ${key}`);
+    fbaAssert.deepEqual(actual[key as keyof typeof actual], expectedValue, `${name}: ${key}`);
   }
 }
 
@@ -193,7 +193,7 @@ const economics = calculateProductEconomics({
   inventoryQuantity: 100,
   calculationDate: "2026-09-01",
 });
-assert.deepEqual({
+fbaAssert.deepEqual({
   commissionAmount: economics.commissionAmount,
   productCostUsd: economics.productCostUsd,
   offPeakProfitAmount: economics.offPeakProfitAmount,
